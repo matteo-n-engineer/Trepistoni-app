@@ -2,6 +2,11 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.12.0 (2026-12-24)
+- Taratura del microfono: il telefono misura da solo rumore e ritardo, poi controlla l'accordatura
+- Severità: si parte da Prova, nuovo livello intermedio Prova generale
+- La di riferimento da 436 a 448
+
 ## 0.11.0 (2026-12-24)
 - Severità in Opzioni: Prova, Concerto, Maestro e Maestro Angelo, che vuole tutto perfetto
 - Il giallo segnala anche note giuste ma attaccate fuori tempo, stonate o troppo corte. Vale 50 punti

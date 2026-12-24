@@ -85,8 +85,9 @@ h3{margin:14px 0 2px;font-size:16px}
 <div class="row"><label for="sev">Severità<small id="sd"></small></label><select id="sev" style="min-width:176px;flex:none"></select></div>
 <div class="row"><label for="corto">Cappelletto (^) corto<small>Tenerla metà del valore basta, fino al quarto. Il punto di staccato vale sempre</small></label><input id="corto" type="checkbox" checked></div>
 <h3>Microfono</h3>
-<div class="row"><label for="la">La di riferimento</label><select id="la"><option>440</option><option selected>442</option></select></div>
-<div class="row"><label for="lat">Ritardo <output id="lo"></output></label><input id="lat" type="range" min="0" max="400" step="10" value="90"></div>
+<div class="row"><span>Taratura<small id="td"></small></span><button id="tgo">Tara il microfono</button></div>
+<div class="row"><label for="la">La di riferimento</label><select id="la"><option>436</option><option>437</option><option>438</option><option>439</option><option>440</option><option>441</option><option selected>442</option><option>443</option><option>444</option><option>445</option><option>446</option><option>447</option><option>448</option></select></div>
+<div class="row"><label for="lat">Ritardo <output id="lo"></output></label><input id="lat" type="range" min="0" max="700" step="5" value="90"></div>
 <details id="nov"><summary></summary></details>
 <div class="end"><button class="go" data-close>Fatto</button></div></dialog>
 <style>
@@ -131,6 +132,10 @@ h3{margin:14px 0 2px;font-size:16px}
 <div class="tools"><button id="rins">Aggiungi battuta dopo</button><button id="rrm">Elimina battuta</button><button id="rres">Ripristina la lettura originale</button></div></details></div>
 <div id="rfoot"><button id="rpv" aria-label="Precedente">‹</button><button id="rplay">Ascolta</button><button id="rok" class="go">Giusta, avanti</button><button id="rnx" aria-label="Successiva">›</button></div></dialog>
 <dialog id="dEnd"><h2 id="et"></h2><div id="big"></div><p id="es"></p><p id="ew">Le note restano colorate sullo spartito: rosse le sbagliate, gialle quelle fuori tempo, stonate o troppo corte. Toccane una e ti dico perché.</p><div id="bad"></div><div class="end"><button class="go" id="again">Rifai</button><button data-close>Chiudi</button></div></dialog>
+<dialog id="dTar" aria-labelledby="tt"><div class="wh"><h2 id="tt"></h2><small id="tn"></small></div><p id="tx" aria-live="polite"></p>
+<div id="tb" hidden><div id="tf"></div></div><div id="ta" hidden><b id="tnota">…</b><div id="tl"><i></i><i></i><i></i><span id="tp"></span></div><small id="tc"></small></div>
+<div id="tr"></div><div class="end"><button class="go" id="tk1"></button><button id="tk2" hidden></button><button id="tk3">Annulla</button></div></dialog>
+<style>#dTar button:disabled{opacity:.4}#tb{height:10px;border-radius:5px;background:#ffffff1f;overflow:hidden;margin:16px 0}#tf{height:100%;width:0;background:var(--brass)}#ta{text-align:center;margin:14px 0}#tnota{font:400 44px/1.2 'Alfa Slab One',serif;color:var(--brass)}#tl{position:relative;height:26px;margin:10px 0;border-radius:6px;background:linear-gradient(90deg,#e0492b55,#d98e0055 25%,#1f9c8499 42%,#1f9c8499 58%,#d98e0055 75%,#e0492b55)}#tl i{position:absolute;left:50%;top:0;width:2px;height:100%;background:#fff3dc}#tl i:nth-child(1),#tl i:nth-child(2){opacity:.3}#tl i:nth-child(1){left:20%}#tl i:nth-child(2){left:80%}#tp{position:absolute;top:-4px;width:6px;height:34px;margin-left:-3px;border-radius:3px;background:#fff3dc;left:50%;transition:left .08s linear}#tr .row{border-top:1px solid #ffffff1f}#tr b{white-space:nowrap}</style>
 <dialog id="dErr" aria-labelledby="wt"><div class="wh"><h2 id="wt"></h2><small id="wb"></small><button data-close aria-label="Chiudi">✕</button></div>
 <p id="wx"></p><div class="wn"><div><small>Serviva</small><b id="w1"></b><canvas id="d1"></canvas></div><div id="wg"><small id="wl"></small><b id="w2"></b><canvas id="d2"></canvas></div></div>
 <canvas id="cT" aria-hidden="true"></canvas><small>Riquadro giallo: la nota scritta. Verde giusto, rosso sbagliato.<span id="wj"> Va staccata: conta solo la parte più chiara.</span></small><p id="wp"></p>
@@ -236,7 +241,7 @@ root.readPage=async function(page,OPS){
 })(typeof window!=='undefined'?window:globalThis);
 </script>
 <script>// generato da build.mjs
-window.VERSIONI=[{"n":"0.11.0","d":"2026-12-24","c":["Severità in Opzioni: Prova, Concerto, Maestro e Maestro Angelo, che vuole tutto perfetto","Il giallo segnala anche note giuste ma attaccate fuori tempo, stonate o troppo corte. Vale 50 punti"]},{"n":"0.10.0","d":"2026-12-24","c":["Note gialle: altezza o posizione giuste ma fuori tempo, oppure crescenti e calanti. Valgono metà","Cappelletto e punto di staccato: la nota corta è giudicata sulla parte da tenere davvero","Corretti colori e spiegazioni quando si cambia velocità mentre si suona"]},{"n":"0.9.0","d":"2026-12-24","c":["Controllo battute: puoi cambiare chiave o tonalità da una battuta in poi, anche se sul foglio il cambio non è stampato"]},{"n":"0.8.0","d":"2026-12-24","c":["Foto: prima di toccare la chiave controlla se è stampata davvero, quindi i cambi di chiave e di tonalità veri restano","Foto: nei fogli con la chiave solo in cima porta avanti anche l'armatura","Foto: i righi con la chiave incerta sono segnati tra i dubbi","Numero di versione e novità in Opzioni"]},{"n":"0.7.1","d":"2026-12-24","c":["Foto: letti i fogli con la chiave solo sul primo rigo","Foto: righi vicini non più scambiati per un pianoforte, ritornelli incompleti dedotti"]},{"n":"0.7.0","d":"2026-12-24","c":["Tocca una nota rossa e l'app spiega l'errore"]},{"n":"0.6.0","d":"2026-12-24","c":["Leggio per computer e tablet: righe da 8 battute che salgono, incise da capo","Pallini delle diteggiature al posto dei pistoni come vista iniziale"]},{"n":"0.5.0","d":"2026-12-24","c":["PDF scansionati, velocità regolabile mentre suoni, spartito a due blocchi"]},{"n":"0.4.0","d":"2026-12-24","c":["Fotografa: dalla foto alle note, tutto sul dispositivo"]},{"n":"0.3.0","d":"2026-12-24","c":["Controllo battuta per battuta ed esportazione MusicXML"]},{"n":"0.2.0","d":"2026-12-24","c":["Apre i file MusicXML"]},{"n":"0.1.0","d":"2026-12-24","c":["Prima versione: legge i PDF di Sibelius, muove i pistoni e dà il punteggio"]}];
+window.VERSIONI=[{"n":"0.12.0","d":"2026-12-24","c":["Taratura del microfono: il telefono misura da solo rumore e ritardo, poi controlla l'accordatura","Severità: si parte da Prova, nuovo livello intermedio Prova generale","La di riferimento da 436 a 448"]},{"n":"0.11.0","d":"2026-12-24","c":["Severità in Opzioni: Prova, Concerto, Maestro e Maestro Angelo, che vuole tutto perfetto","Il giallo segnala anche note giuste ma attaccate fuori tempo, stonate o troppo corte. Vale 50 punti"]},{"n":"0.10.0","d":"2026-12-24","c":["Note gialle: altezza o posizione giuste ma fuori tempo, oppure crescenti e calanti. Valgono metà","Cappelletto e punto di staccato: la nota corta è giudicata sulla parte da tenere davvero","Corretti colori e spiegazioni quando si cambia velocità mentre si suona"]},{"n":"0.9.0","d":"2026-12-24","c":["Controllo battute: puoi cambiare chiave o tonalità da una battuta in poi, anche se sul foglio il cambio non è stampato"]},{"n":"0.8.0","d":"2026-12-24","c":["Foto: prima di toccare la chiave controlla se è stampata davvero, quindi i cambi di chiave e di tonalità veri restano","Foto: nei fogli con la chiave solo in cima porta avanti anche l'armatura","Foto: i righi con la chiave incerta sono segnati tra i dubbi","Numero di versione e novità in Opzioni"]},{"n":"0.7.1","d":"2026-12-24","c":["Foto: letti i fogli con la chiave solo sul primo rigo","Foto: righi vicini non più scambiati per un pianoforte, ritornelli incompleti dedotti"]},{"n":"0.7.0","d":"2026-12-24","c":["Tocca una nota rossa e l'app spiega l'errore"]},{"n":"0.6.0","d":"2026-12-24","c":["Leggio per computer e tablet: righe da 8 battute che salgono, incise da capo","Pallini delle diteggiature al posto dei pistoni come vista iniziale"]},{"n":"0.5.0","d":"2026-12-24","c":["PDF scansionati, velocità regolabile mentre suoni, spartito a due blocchi"]},{"n":"0.4.0","d":"2026-12-24","c":["Fotografa: dalla foto alle note, tutto sul dispositivo"]},{"n":"0.3.0","d":"2026-12-24","c":["Controllo battuta per battuta ed esportazione MusicXML"]},{"n":"0.2.0","d":"2026-12-24","c":["Apre i file MusicXML"]},{"n":"0.1.0","d":"2026-12-24","c":["Prima versione: legge i PDF di Sibelius, muove i pistoni e dà il punteggio"]}];
 </script>
 <script>// Dai glifi di una parte esportata da Sibelius ricava battute, note, durate, tempi, ritornelli.
 (function(root){
@@ -703,7 +708,7 @@ root.perche=function(n,notes,log,mode){
   if(mic&&voc<N*.35){o.tit='Non ti ho sentito';o.txt='Durante questa nota c\'era quasi solo silenzio.';o.tip=n.entry?'Era un\'entrata dopo una pausa lunga. Se invece hai suonato, avvicina il microfono.':'Se invece hai suonato, avvicina il microfono.';return o}
   o.tit=mic?'Suono incerto':'Posizione incerta';o.txt=mic?'L\'altezza cambiava troppo per riconoscere una nota precisa.':'I pistoni cambiavano durante la nota e quella giusta è durata poco.';o.tip='Riprovala lenta, tenendola ferma.';return o};
 // quanto si e' severi: c centesimi, t secondi di attacco, q parte della nota da tenere
-root.LIVELLI={prova:{n:'Prova',c:50,t:9,q:.3},concerto:{n:'Concerto',c:30,t:.12,q:.6},maestro:{n:'Maestro',c:20,t:.08,q:.7},angelo:{n:'Maestro Angelo',c:10,t:.05,q:.8,zero:true}};
+root.LIVELLI={prova:{n:'Prova',c:50,t:9,q:.3},generale:{n:'Prova generale',c:40,t:.18,q:.45},concerto:{n:'Concerto',c:30,t:.12,q:.6},maestro:{n:'Maestro',c:20,t:.08,q:.7},angelo:{n:'Maestro Angelo',c:10,t:.05,q:.8,zero:true}};
 // la nota e' quella giusta: era anche fatta bene? q = parte coperta
 root.difetto=function(n,notes,log,mode,L,q){
   const mic=mode==='mic',pv=notes[notes.indexOf(n)-1],uguale=pv&&n.t-pv.t-pv.d<.05&&(mic?pv.m===n.m:pv.f===n.f),ok=l=>mic?l[1]!==null&&Math.abs(l[1]-n.m)<.5:l[1]===n.f,F=[];
@@ -814,10 +819,11 @@ const esito=(s,e)=>{if(run){if(run.mode==='none')return;if(!run.by){run.by=new M
 function tone(at,f,d,g,type,bus=run.bus){const o=ctx.createOscillator(),a=ctx.createGain();o.type=type;o.frequency.value=f;a.gain.setValueAtTime(0,at);a.gain.linearRampToValueAtTime(g,at+.012);a.gain.setValueAtTime(g,Math.max(at+.013,at+d-.03));a.gain.linearRampToValueAtTime(0,at+d);o.connect(a).connect(bus);o.start(at);o.stop(at+d+.02)}
 const hz=m=>+$('la').value*2**((m-2-69)/12); // tromba in Si bemolle: suona un tono sotto
 async function start(){
+  if($('input').value==='mic'&&!TAR.data&&!store.get('tarvista',0)){store.set('tarvista',1);return taratura(true)}
   ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();await ctx.resume();
   if($('input').value==='mic'&&!mic&&!(await openMic()))return;
   const bus=ctx.createGain();bus.gain.value=.6;bus.connect(ctx.destination);$('pager').hidden=$('chk').hidden=true;
-  run={...build(),bus,t0:ctx.currentTime+.15,si:0,ni:0,ji:0,beat:0,score:0,combo:0,max:0,mode:$('input').value,speed:+$('speed').value,done:[],log:[],fx:0,L:LIVELLI[$('sev').value]||LIVELLI.concerto};
+  run={...build(),bus,t0:ctx.currentTime+.15,si:0,ni:0,ji:0,beat:0,score:0,combo:0,max:0,mode:$('input').value,speed:+$('speed').value,done:[],log:[],fx:0,L:LIVELLI[$('sev').value]||LIVELLI.prova};
   $('play').textContent='Ferma';document.body.classList.add('playing');$('msg').textContent='';loop()}
 function stop(){document.body.classList.remove('playing');if(run){const R=run;chiudi(R,1/0);for(const n of R.done){const a=S.res.get(n.e)||[];a[n.s.oc||0]={n,R};S.res.set(n.e,a)}if(R.done.length)S.at=R.done[R.done.length-1].b;run.bus.disconnect();cancelAnimationFrame(run.raf);run=null}$('play').textContent='Suona'}
 async function openMic(){
@@ -825,8 +831,9 @@ async function openMic(){
     const a=ctx.createAnalyser();a.fftSize=2048;ctx.createMediaStreamSource(s).connect(a);mic={s,a,buf:new Float32Array(2048)};return true}
   catch{say('Microfono non disponibile qui. Apri la pagina nel browser del tablet e consenti il microfono, oppure usa i pistoni a schermo.',8000);$('input').value='valves';mode();return false}}
 function closeMic(){if(mic){mic.s.getTracks().forEach(t=>t.stop());mic=null}$('heard').textContent=''}
+const TAR=Object.assign({gate:.008},store.get('tar',{})); // taratura di questo dispositivo
 function pitch(){ // autocorrelazione normalizzata (McLeod)
-  mic.a.getFloatTimeDomainData(mic.buf);const b=mic.buf,N=b.length,sr=ctx.sampleRate;let e=0;for(let i=0;i<N;i++)e+=b[i]*b[i];if(Math.sqrt(e/N)<.008)return null;
+  mic.a.getFloatTimeDomainData(mic.buf);const b=mic.buf,N=b.length,sr=ctx.sampleRate;let e=0;for(let i=0;i<N;i++)e+=b[i]*b[i];mic.rms=Math.sqrt(e/N);if(mic.rms<TAR.gate)return null;
   return mpm(b,sr)}
 function mpm(b,sr){const N=b.length,lo=Math.floor(sr/1300),hi=Math.min(N>>1,Math.ceil(sr/140)),d=new Float32Array(hi+2),W=N-hi-2;
   for(let l=lo-1;l<=hi+1;l++){let a=0,m=0;for(let i=0;i<W;i++){a+=b[i]*b[i+l];m+=b[i]*b[i]+b[i+l]*b[i+l]}d[l]=2*a/m}
@@ -871,7 +878,7 @@ function finish(R){
   const w=Object.entries(by).filter(([,o])=>o.e).sort((a,b)=>b[1].e/b[1].k-a[1].e/a[1].k||b[1].e-a[1].e).slice(0,4);
   $('bad').replaceChildren(...w.map(([n,o])=>{const d=document.createElement('div');d.className='row';const s=document.createElement('span');s.textContent=`Battuta ${n}: `+[o.r?`${o.r} ${o.r>1?'sbagliate':'sbagliata'}`:'',o.g?`${o.g} ${o.g>1?'imprecise':'imprecisa'}`:''].filter(Boolean).join(', ')+` su ${o.k}`;const b=document.createElement('button');b.textContent='Ripeti in loop';b.onclick=()=>{range(+n,+n);$('loop').checked=true;$('dEnd').close();start()};d.append(s,b);return d}));
   if(R.mode==='mic'){const o=R.notes.filter(n=>(n.res||n.dif)&&n.on!==null).map(n=>n.on*1000).sort((a,b)=>a-b),m=o[o.length>>1];
-    if(o.length>=8&&Math.abs(m)>35){const d=document.createElement('div');d.className='row';const s=document.createElement('span');s.textContent=`Attacchi in media ${m>0?'in ritardo':'in anticipo'} di ${Math.round(Math.abs(m))} ms: tu o il microfono?`;const b=document.createElement('button');b.textContent='È il microfono';b.onclick=()=>{$('lat').value=+$('lat').value+m;save();b.disabled=true;b.textContent='Corretto'};d.append(s,b);$('bad').append(d)}}
+    if(o.length>=8&&Math.abs(m)>35){const d=document.createElement('div');d.className='row';const s=document.createElement('span');s.textContent=`Attacchi in media ${m>0?'in ritardo':'in anticipo'} di ${Math.round(Math.abs(m))} ms`+(TAR.data&&TAR.modo==='eco'?'. Il microfono è tarato, quindi dovresti essere tu.':': tu o il microfono?');const b=document.createElement('button');b.textContent=TAR.data&&TAR.modo==='eco'?'Ritara':'È il microfono';b.onclick=()=>{if(b.textContent==='Ritara'){$('dEnd').close();return taratura()}$('lat').value=+$('lat').value+m;save();b.disabled=true;b.textContent='Corretto'};d.append(s,b);$('bad').append(d)}}
   const ro=R.notes.filter(n=>!n.res);$('ew').hidden=!ro.length;if(ro.length){S.at=(ro.find(n=>w[0]&&n.b===+w[0][0])||ro[0]).b;idle()}
   $('dEnd').showModal()}
 // ---- disegno
@@ -1205,9 +1212,9 @@ $('so').onclick=()=>{$('speed').value=100;save();retime();showBpm(S.now||S.at||1
 // ---- comandi
 function mode(){const v=$('input').value;$('valves').hidden=v!=='valves';if(v!=='mic')closeMic();if(v==='mic'&&$('guide').checked){$('guide').checked=false;say('Ho spento la tua parte: riaccendila solo con le cuffie',2500)}save();requestAnimationFrame(idle)}
 const IDS=['sev','corto','view','fmt','pl','per','speed','skip','click','guide','la','lat','input'];
-function save(){store.set('o',Object.fromEntries([['v',2]].concat(IDS.map(i=>[i,$(i).type==='checkbox'?$(i).checked:$(i).value]))));$('so').textContent=$('speed').value+'%';$('lo').textContent=$('lat').value+' ms'}
-$('sev').replaceChildren(...Object.entries(LIVELLI).map(([v,l])=>new Option(l.n,v)));$('sev').value='concerto';
-const o=store.get('o',{});if(o.v!==2)delete o.view;for(const i of IDS)if(i in o)$(i).type==='checkbox'?$(i).checked=o[i]:$(i).value=o[i];
+function save(){store.set('o',Object.fromEntries([['v',3]].concat(IDS.map(i=>[i,$(i).type==='checkbox'?$(i).checked:$(i).value]))));$('so').textContent=$('speed').value+'%';$('lo').textContent=$('lat').value+' ms'}
+$('sev').replaceChildren(...Object.entries(LIVELLI).map(([v,l])=>new Option(l.n,v)));$('sev').value='prova';
+const o=store.get('o',{});if(!(o.v>=2))delete o.view;if(!(o.v>=3))delete o.sev;for(const i of IDS)if(i in o)$(i).type==='checkbox'?$(i).checked=o[i]:$(i).value=o[i];
 for(const i of IDS)$(i).addEventListener('input',()=>{save();if(i==='sev')sevd();if(i==='speed')return retime();if(i==='skip'||i==='view'||i==='per'||i==='pl'||i==='fmt'){stop();idle()}});
 for(const i of['from','to'])$(i).onchange=()=>{stop();idle()};
 $('input').onchange=()=>{stop();mode();$('input').blur()};
@@ -1240,7 +1247,53 @@ kept().then(k=>{if(k){S.quiet=true;openFile(k.buf,k.name).then(photoBack).catch(
 const sevd=()=>{const L=LIVELLI[$('sev').value];$('sd').textContent=L.t>5?'Basta la nota giusta per un terzo del tempo':`Fino a ${L.c} centesimi e ${String(L.t).replace('.',',')} s di attacco, tenuta per il ${Math.round(L.q*100)}%.`+(L.zero?' Il giallo vale zero':'')};sevd();
 $('nov').firstElementChild.textContent=`Versione ${VERSIONI[0].n}: novità`;
 for(const v of VERSIONI){const b=document.createElement('b'),u=document.createElement('ul');b.textContent=`${v.n}, ${v.d.split('-').reverse().join('/')}`;u.append(...v.c.map(t=>Object.assign(document.createElement('li'),{textContent:t})));$('nov').append(b,u)}
-window.__tp={S,rosse:()=>document.body.classList.contains('wide')?LG.err.map(e=>['c3',e.x,e.y]):['c1','c2'].flatMap(i=>($(i)._err||[]).map(e=>[i,e.x,e.y])),build,get run(){return run}};
+// ---- taratura del microfono: rumore, ritardo andata e ritorno, accordatura
+const T9={};
+const tfr=(ms,f)=>new Promise((ok,no)=>{const t=ctx.currentTime,my=T9.id;(function g(){if(my!==T9.id)return no(Error('stop'));const q=ctx.currentTime-t;$('tf').style.width=Math.min(100,q*1e5/ms)+'%';const p=pitch();if(f(p,q)===true||q*1000>=ms)return ok();requestAnimationFrame(g)})()});
+const tdate=()=>{$('td').textContent=TAR.data?`Fatta il ${TAR.data.split('-').reverse().join('/')} ${TAR.modo==='eco'?'da solo':'suonando'}, ritardo ${$('lat').value} ms`:'Mai fatta: tempi e colori possono essere sbagliati'};
+const tmed=a=>a.slice().sort((x,y)=>x-y)[a.length>>1],tdev=a=>{const m=tmed(a);return tmed(a.map(x=>Math.abs(x-m)))};
+const tscr=(t,n,x,o={})=>{$('tt').textContent=t;$('tn').textContent=n;$('tx').textContent=x;$('tb').hidden=!o.bar;$('tf').style.width=0;$('ta').hidden=!o.acc;$('tr').replaceChildren();for(const[i,l]of[['tk1',o.a],['tk2',o.b]]){$(i).hidden=!l;if(l){$(i).textContent=l[0];$(i).disabled=false;$(i).onclick=l[1]}}};
+const tfine=()=>{T9.id=0;T9.bus?.disconnect();if($('dTar').open)$('dTar').close()};
+function taratura(prima){stop();idle();if($('dOpt').open)$('dOpt').close();T9.id=Date.now();T9.prima=prima;T9.r={};$('tk3').textContent=prima?'Suona senza tarare':'Annulla';
+  tscr('Tara il microfono','','Serve una volta per dispositivo, meno di un minuto. Metti il telefono sul leggio dove lo tieni di solito, togli le cuffie e alza il volume. Tieni la tromba a portata di mano.',{a:['Inizia',trumore]});if(!$('dTar').open)$('dTar').showModal()}
+$('tk3').onclick=()=>{const p=T9.prima;tfine();if(p){T9.prima=false;start()}};$('dTar').addEventListener('close',()=>{T9.id=0;TAR.gate=store.get('tar',{}).gate??.008;T9.bus?.disconnect();tdate();idle()});
+$('tgo').onclick=()=>taratura();
+const terr=e=>{if(e.message!=='stop')tscr('Non ha funzionato','',e.message,{a:['Riprova',trumore]})};
+async function trumore(){try{const my=T9.id;ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();await ctx.resume();if(!mic&&!(await openMic())){tfine();return}if(my!==T9.id)return;
+  tscr('Silenzio','1 di 3','Resta in silenzio due secondi: ascolto il rumore della stanza.',{bar:1});const v=[];await tfr(2300,(p,q)=>{if(q>.3)v.push(mic.rms||0)});v.sort((a,b)=>a-b);
+  T9.r.rum=v[Math.floor(v.length*.9)]||0;if(v[v.length-1]===0)throw Error('Dal microfono non arriva niente. Controlla il permesso e che non sia coperto.');
+  T9.r.gate=Math.max(.003,Math.min(.03,T9.r.rum*2.5));TAR.gate=T9.r.gate;await teco()}catch(e){terr(e)}}
+// il primo tratto giusto di almeno 40 ms, come nel giudizio delle note
+const tprimo=(L,a,b)=>{let i=null;for(const[t,ok]of L){if(t<a)continue;if(t>b)break;if(ok){if(i===null)i=t;if(t-i>=.04)return i-a}else i=null}return null};
+async function teco(){tscr('Il telefono si ascolta','2 di 3','Adesso senti otto suoni. Non suonare: misuro quanto ci mette il suono a uscire e a tornare.',{bar:1});
+  const bus=T9.bus=ctx.createGain();bus.gain.value=.9;bus.connect(ctx.destination);const t0=ctx.currentTime+.5,B=[],L=[];let t=t0;for(let i=0;i<8;i++){tone(t,880,.16,.6,'sawtooth',bus);B.push(t);t+=.85+((i*37)%5)*.04}
+  await tfr((t-ctx.currentTime+.2)*1000,p=>{L.push([ctx.currentTime,p!==null&&Math.abs(12*Math.log2(p/880))<.5])});bus.disconnect();
+  const v=B.map((b,i)=>tprimo(L,b,Math.min(b+.75,(B[i+1]||1e9)-.02))).filter(x=>x!==null&&x>.005);
+  if(v.length<5||tdev(v)>.025)return tscr(v.length<5?'Non mi sento':'Misura ballerina','2 di 3',(v.length<5?`Ho risentito solo ${v.length} suoni su 8. Alza il volume e togli le cuffie.`:'I tempi cambiano troppo da un suono all\'altro. Riprova in un posto più silenzioso.')+' Se vuoi usare le cuffie, tariamo suonando sul metronomo.',{a:['Riprova',()=>teco().catch(terr)],b:['Taro suonando',()=>tsuono().catch(terr)]});
+  T9.r.lat=tmed(v);T9.r.dev=tdev(v);T9.r.modo='eco';taccordo().catch(terr)}
+async function tsuono(){tscr('Suona sul metronomo','2 di 3','Quattro colpi a vuoto, poi una nota corta su ogni colpo, otto volte, sempre la stessa. Lascia un po\' di silenzio tra una e l\'altra.',{bar:1});
+  const bus=T9.bus=ctx.createGain();bus.gain.value=.7;bus.connect(ctx.destination);const q=.8,t0=ctx.currentTime+.6,L=[];for(let i=0;i<12;i++)tone(t0+i*q,i%4?1100:1650,.03,.4,'square',bus);
+  // il metronomo e' sopra i 1000 Hz: conta solo la tromba
+  await tfr((12*q+.9)*1000,p=>{L.push([ctx.currentTime,p!==null&&p<1000])});bus.disconnect();const v=[];
+  for(let i=4;i<12;i++){const x=tprimo(L,t0+i*q-.12,t0+i*q+.55);if(x!==null&&x>.001)v.push(x-.12)}
+  if(v.length<5||tdev(v)>.045)return tscr('Non basta','2 di 3',v.length<5?`Ho sentito solo ${v.length} attacchi chiari su 8.`:'Gli attacchi erano troppo irregolari per ricavarne un ritardo.',{a:['Riprova',()=>tsuono().catch(terr)],b:['Torna alla misura automatica',()=>teco().catch(terr)]});
+  T9.r.lat=Math.max(0,tmed(v));T9.r.dev=tdev(v);T9.r.modo='suonando';taccordo().catch(terr)}
+async function taccordo(){tscr('Tieni una nota','3 di 3','Un Sol comodo, tenuto, a volume normale. Muovi la pompa finché la lancetta sta al centro, poi tocca Continua.',{acc:1,a:['Continua',()=>{T9.acc=false;triep()}],b:['Salta questo passo',()=>{T9.acc=false;T9.r.cent=null;triep()}]});T9.acc=true;T9.r.cent=null;$('tk1').disabled=true;$('tnota').textContent='…';$('tc').textContent='In ascolto';
+  const F=[];let pk=0;await tfr(3e5,(p,q)=>{for(const x of mic.buf)if(Math.abs(x)>pk)pk=Math.abs(x);if(!T9.acc)return true;
+    if(!p){F.length=0;return}const w=69+12*Math.log2(p/+$('la').value)+2,n=Math.round(w),c=(w-n)*100;F.push([q,n,c]);while(F[0][0]<q-1.6)F.shift();const C=F.filter(f=>f[1]===n).map(f=>f[2]);
+    $('tnota').textContent=nomeOtt(n);$('tp').style.left=50+Math.max(-50,Math.min(50,c))+'%';$('tc').textContent=`${c>0?'+':''}${Math.round(c)} centesimi`;
+    if(q-F[0][0]>1.4&&C.length>F.length*.95&&tdev(C)<6){T9.r.cent=Math.round(tmed(C));T9.r.pk=pk;$('tk1').disabled=false}})}
+function triep(){const R=T9.r,la=+$('la').value,ms=Math.max(0,Math.min(700,Math.round(R.lat*200)*5)),pr=Math.round(R.dev*1000);
+  tscr('Ecco i risultati','','',{a:['Salva',()=>salva()]});$('tx').textContent=R.modo==='eco'?'Il ritardo è misurato dal telefono, senza di te in mezzo.':'Il ritardo è ricavato da come hai suonato: se eri sempre un po\' indietro, è finito dentro anche quello.';
+  const riga=(a,b,c)=>{const d=document.createElement('div'),s=document.createElement('span'),m=document.createElement('small'),v=document.createElement('b');d.className='row';s.textContent=a;m.textContent=c;s.append(m);v.textContent=b;d.append(s,v);$('tr').append(d)};
+  riga('Ritardo',ms+' ms',`Precisione ±${Math.max(8,pr)} ms. `+(pr<=15?'Basta anche per Maestro Angelo.':pr<=30?'Va bene fino a Maestro, per Angelo è al limite.':'Va bene fino a Concerto.'));
+  riga('Rumore',R.rum<.004?'basso':R.rum<.012?'medio':'alto',R.rum<.012?'Le note piano dovrebbero sentirsi.':'Le note piano possono perdersi: cerca un posto più silenzioso.');
+  let nl=la;if(R.cent!=null){nl=Math.max(436,Math.min(448,Math.round(la*2**(R.cent/1200))));riga('Accordatura',(R.cent>0?'+':'')+R.cent+' cent',Math.abs(R.cent)<=8?`Sei accordato con il La a ${la}.`:R.cent>0?`Sei crescente rispetto al La a ${la}: allunga un po' la pompa.`:`Sei calante rispetto al La a ${la}: accorcia un po' la pompa.`);
+    if(R.pk>.98)riga('Volume','troppo','Il suono satura il microfono: allontana un po\' il telefono.')}
+  const salva=l=>{if(l)$('la').value=l;$('lat').value=ms;const d=new Date(),z=x=>String(x).padStart(2,'0');Object.assign(TAR,{gate:R.gate,modo:R.modo,data:`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`});store.set('tar',TAR);save();const p=T9.prima;tfine();tdate();if(p){T9.prima=false;start()}else say('Microfono tarato',1800)};
+  $('tk1').onclick=()=>salva();if(nl!==la){$('tk2').hidden=false;$('tk2').textContent=`Salva e usa La ${nl}`;$('tk2').onclick=()=>salva(nl)}}
+tdate();
+window.__tp={T9,TAR,S,rosse:()=>document.body.classList.contains('wide')?LG.err.map(e=>['c3',e.x,e.y]):['c1','c2'].flatMap(i=>($(i)._err||[]).map(e=>[i,e.x,e.y])),build,get run(){return run}};
 }
 </script>
 
