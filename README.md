@@ -19,3 +19,5 @@ Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0, con il su
 homr model weights by the homr contributors, https://github.com/liebharc/homr, licensed under CC BY-SA 4.0. I file sono divisi in parti; l'encoder è stato compresso a 8 bit e resta sotto la stessa licenza.
 
 Altri componenti: Pyodide (MPL 2.0), ONNX Runtime Web (MIT), pdf.js (Apache 2.0), NumPy, OpenCV, Pillow, typing_extensions, caratteri Alfa Slab One e Barlow (OFL). I testi sono in `licenze/`.
+
+Font musicale: Bravura (Steinberg), licenza SIL OFL 1.1.
