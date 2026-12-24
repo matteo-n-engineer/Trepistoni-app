@@ -2,6 +2,11 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.10.0 (2026-12-24)
+- Note gialle: altezza o posizione giuste ma fuori tempo, oppure crescenti e calanti. Valgono metà
+- Cappelletto e punto di staccato: la nota corta è giudicata sulla parte da tenere davvero
+- Corretti colori e spiegazioni quando si cambia velocità mentre si suona
+
 ## 0.9.0 (2026-12-24)
 - Controllo battute: puoi cambiare chiave o tonalità da una battuta in poi, anche se sul foglio il cambio non è stampato
 
