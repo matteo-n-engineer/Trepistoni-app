@@ -3,15 +3,15 @@
 #   Prima guardo se la chiave e' stampata davvero: se c'e' non tocco niente (puo' essere un cambio vero),
 #   se manca incollo l'ultima valida con la sua armatura e faccio rileggere, se non e' chiaro segno il rigo;
 # - righi vicini scambiati per un pianoforte.
-import re, cv2, numpy as np
+import re, cv2, numpy as np, ripeti
 from homr.model import MultiStaff
 from homr.transformer.vocabulary import EncodedSymbol
 N = 'CDEFGAB'
 MEZZO = {'G': 4, 'F': 3, 'C': 0}  # nota della chiave, come gradino
 OTT = {'G': 4, 'F': 3, 'C': 4}
 stato = {'singoli': False}
-def azzera(): stato.update(chiave=None, campioni={}, righi=0, dubbi=[])
-def pagina(): stato.update(righi=0, dubbi=[])
+def azzera(): stato.update(chiave=None, campioni={}, righi=0, dubbi=[], segni=[])
+def pagina(): stato.update(righi=0, dubbi=[], segni=[])
 azzera()
 
 def centro(c):  # gradino della riga di mezzo: clef_G2 -> Si4
@@ -146,6 +146,11 @@ def installa(M, SP, pagina_sigle=None):
             stato['scala'] = (page_to_input_image((1000., 0.))[0] - page_to_input_image((0., 0.))[0]) / 1000
         return q
     def uno(staff_image, staff, config):
+        r = chiave(staff_image, staff, config)
+        if not stato['singoli'] or not r: return r
+        try: return ripeti.correggi(list(r), staff_image, [float(y) for y in staff.grid[0].y], stato['segni'])
+        except Exception as e: print('Segni di ripetizione saltati:', e); return r
+    def chiave(staff_image, staff, config):
         if not stato['singoli']: return leggi(staff_image=staff_image, staff=staff, config=config)
         i = stato['righi']; k = inchiostro(staff_image, [float(y) for y in staff.grid[0].y]); che = stampata(k); ref = stato['chiave']
         r = None
@@ -191,7 +196,8 @@ def installa(M, SP, pagina_sigle=None):
         return vero(debug, righi, *a, **k)
     M.parse_staffs, SP.parse_staff_tromr, SP.parse_staff_image = parse, uno, rigo_immagine
 
-def segna(xml):  # i righi incerti arrivano fino all'app
+def segna(xml):  # i righi incerti e i segni di ripetizione arrivano fino all'app
+    xml = ripeti.segna(xml, stato['segni'])
     xml = re.sub(r'(<part id="[^"]*"><measure number="\d+">)(?!<print)', r'\1<print new-system="yes" />', xml)  # homr non segna l'inizio del primo rigo
     p = xml.split('<print new-system="yes" />')
     return p[0] + ''.join(('<print new-system="yes" data-dubbio="1" />' if n in stato['dubbi'] else '<print new-system="yes" />') + t for n, t in enumerate(p[1:]))

@@ -2,6 +2,11 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.15.0 (2026-12-24)
+- Dalle foto legge i segni di ripetizione: battuta, due battute e barre del movimento, e ricopia la musica
+- Le barre sotto le sigle degli accordi diventano pause: lì si accompagna a piacere
+- Nel MusicXML esportato ogni alterazione è scritta una volta sola per battuta
+
 ## 0.14.1 (2026-12-24)
 - Metronomo in 6/8, 9/8 e 12/8: conta a semiminime col punto, con le crome leggere quando il tempo è lento
 - In quei tempi anche i bpm si leggono e si scrivono in semiminime col punto
