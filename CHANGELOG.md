@@ -2,6 +2,9 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.9.0 (2026-12-24)
+- Controllo battute: puoi cambiare chiave o tonalità da una battuta in poi, anche se sul foglio il cambio non è stampato
+
 ## 0.8.0 (2026-12-24)
 - Foto: prima di toccare la chiave controlla se è stampata davvero, quindi i cambi di chiave e di tonalità veri restano
 - Foto: nei fogli con la chiave solo in cima porta avanti anche l'armatura
