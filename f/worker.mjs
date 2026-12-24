@@ -12,6 +12,7 @@ async function get(u){
   try{if(c)await c.put(u,new Response(b))}catch{}
   return b.buffer}
 self.fetch=async(u,...a)=>{u=String(u?.url||u);if(!u.startsWith(B))return of(u,...a);return new Response(await get(u),{headers:{'content-type':u.endsWith('.wasm')?'application/wasm':u.endsWith('.json')?'application/json':'application/octet-stream'}})};
+self.dici=t=>say('stage',t);
 const tick=(k,t)=>{st[k]=(st[k]||0)+performance.now()-t};
 self.mkTensor=(t,d,s)=>new ort.Tensor(t,d,s);
 self.openModel=async n=>{const m=MAN[n];if(!m)throw Error('Manca il modello '+n);let t=performance.now();
@@ -27,7 +28,7 @@ self.segBatch=async(x,n)=>{const t=performance.now(),S=3*320*320,out=new Float32
 self.segStop=()=>{H.forEach(w=>w.terminate());H=[]};
 self.closeModel=s=>s.release();
 self.runModel=async(s,f)=>{const t=performance.now();if(s._n==='encoder')say('stage','Leggo le note, rigo '+(++rigo));const r=await s.run(f);tick(s._n,t);return r};
-const log=x=>{last=x;const m=x.match(/^Found (\d+) staffs/);if(m)say('righi',+m[1]);if(/Error|Traceback/.test(x))say('log',x)};
+const log=x=>{last=x;const m=x.match(/^Found (\d+) staffs/);if(m)say('righi',+m[1]);if(/Error|Traceback|Accordi/.test(x)){say('log',x);console.log(x)}};
 async function prep(){const T1=performance.now();
   MAN=await(await of(B+'modelli.json')).json();need=Object.values(MAN).reduce((s,m)=>s+m.size,0)+57e6;
   say('stage','Scarico il lettore');ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||1):1;
@@ -36,7 +37,7 @@ async function prep(){const T1=performance.now();
   await py.loadPackage(['numpy','opencv-python','pillow','typing-extensions'],{messageCallback(){}});
   py.unpackArchive(await get(B+'homr.zip'),'zip',{extractDir:py.runPython('import site;site.getsitepackages()[0]')});
   py.FS.writeFile('/home/pyodide/ortshim.py',new Uint8Array(await get(B+'ortshim.py'+VER)));
-  py.FS.writeFile('/home/pyodide/ritocchi.py',new Uint8Array(await get(B+'ritocchi.py'+VER)));
+  for(const f of['ritocchi.py','sigle.py','sigle.json'])py.FS.writeFile('/home/pyodide/'+f,new Uint8Array(await get(B+f+VER)));
   await py.runPythonAsync(`
 import sys,types
 sys.path.insert(0,'/home/pyodide')
@@ -62,8 +63,9 @@ def _extract(im, *a, **k):
     finally:
         js.segStop(); SG._segnet_inference = None
 M.extract = _extract
-import ritocchi, homr.staff_parsing as SP
-ritocchi.installa(M, SP)
+import ritocchi, sigle, json, homr.staff_parsing as SP
+_pagina = sigle.Pagina(); _lettore = None
+ritocchi.installa(M, SP, _pagina)
 _times = None
 def leggi(prima):
     global _times
@@ -72,7 +74,14 @@ def leggi(prima):
     c = M.ProcessingConfig(False, False, False, False, -1, False, False, False, False)
     f = M.process_image('/home/pyodide/foto.jpg', c, XmlGeneratorArguments(None, None, None), _times)
     _times = M.last_time_signatures(ET.parse(f).getroot())
-    return ritocchi.segna(open(f).read())
+    x = ritocchi.segna(open(f).read())
+    try:  # gli accordi sono un di piu': se qui va storto qualcosa, le note restano
+        global _lettore
+        js.dici('Cerco gli accordi')
+        if _lettore is None: _lettore = sigle.Lettore(ortshim.InferenceSession('sigle.onnx'), json.load(open('/home/pyodide/sigle.json')))
+        if _pagina.leggi(_lettore): x = sigle.scrivi(x, _pagina, ritocchi.stato['scala'])
+    except Exception as e: print('Accordi saltati:', e)
+    return x
 `);st['avvio']=performance.now()-T1}
 onmessage=async e=>{let xml=null,err=null;const t=performance.now();for(const k in st)delete st[k];got=0;try{
   if(!py)await prep();rigo=seg=0;lite=!!e.data.lite;py.FS.writeFile('/home/pyodide/foto.jpg',new Uint8Array(e.data.foto));say('stage','Guardo la foto');

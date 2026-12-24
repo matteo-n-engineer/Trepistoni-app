@@ -37,5 +37,11 @@
    "m/staff_relations-0.onnx"
   ],
   "size": 1573197
+ },
+ "sigle.onnx": {
+  "parts": [
+   "m/sigle-0.onnx"
+  ],
+  "size": 21234383
  }
 }

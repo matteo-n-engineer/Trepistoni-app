@@ -2,6 +2,10 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.13.0 (2026-12-24)
+- Accordi: sigle lette dalle foto e dai file MusicXML, disegnate sopra il rigo ed esportate
+- Accordi modificabili battuta per battuta nel controllo dello spartito
+
 ## 0.12.1 (2026-12-24)
 - Taratura: sente anche i suoni deboli, dice perché non funziona e fa scegliere il microfono
 - La cancellazione dell'eco del browser ora è spenta per forza

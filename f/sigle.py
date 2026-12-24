@@ -1,0 +1,202 @@
+# Sigle degli accordi sopra i righi. Il testo lo legge PP-OCRv6 (PaddlePaddle, Apache 2.0), ma qui sono ammesse
+# solo combinazioni che sono accordi: cosi' una macchia o un titolo non diventano musica.
+import cv2, numpy as np, math
+ALT = ['b5', '#5', 'b9', '#9', '#11', 'b13']
+QUAL = ['', 'm', '-', 'min', 'mi', '+', 'aug', 'o', 'o7', 'dim', 'dim7', 'ø', 'ø7', '5', '6', '69', '6/9', 'add9', 'maj7', 'Maj7', 'ma7', 'M7', 'maj9', 'Δ', 'Δ7', 'Δ9',
+        '7', '9', '11', '13', 'sus', 'sus4', 'sus2', '7sus', '7sus4', '9sus4', '13sus4', '7alt', '+7', '7+', 'aug7'] + \
+       [m + s for m in ('m', '-', 'min', 'mi') for s in ('6', '7', '9', '11', '69', '7b5', '7(b5)', 'maj7', '(maj7)', 'Δ')] + \
+       [d + a for d in ('7', '9', '13') for a in ALT] + ['7(' + a + ')' for a in ALT] + ['7' + a + c for a in ('b9', '#9') for c in ('b5', '#5', '#11', 'b13')]
+RADICI = [r + a for r in 'ABCDEFG' for a in ('', 'b', '#')]
+UGUALI = {'-': '-−–—', 'b': 'b♭', '#': '#♯', 'o': 'oO°º0', 'ø': 'øØ∅', 'Δ': 'Δ△∆', '+': '+', '(': '((', ')': '))'}
+
+class Lettore:
+    def __init__(self, sessione, caratteri):
+        self.s = sessione; ix = dict(caratteri) if hasattr(caratteri, 'keys') else {c: i + 1 for i, c in reversed(list(enumerate(caratteri)))}  # 0 = vuoto
+        usati = sorted({c for q in QUAL for c in q} | set('ABCDEFG#b/12.'))
+        self.car = {c: [ix[x] for x in UGUALI.get(c, c) if x in ix] for c in usati}
+        self.min = {c: [ix[x] for x in (c, c.lower()) if x in ix] for c in 'ABCDEFG'}
+        self.tr = self._trie()
+    def _trie(self):
+        t = {}
+        def metti(p):
+            n = t
+            for c in p: n = n.setdefault(c, {})
+            n['$'] = True
+        for r in RADICI:
+            for q in QUAL: metti(r + q)
+        return t
+    def _segue(self, st):  # stato: (nodo, dopo la barra?)
+        n, basso = st; out = []
+        for c, m in n.items():
+            if c != '$': out.append((c, (m, basso)))
+        if '$' in n and not basso: out.append(('/', (self.bassi, True)))
+        return out
+    @property
+    def bassi(self):
+        if not hasattr(self, '_b'):
+            self._b = {r: {'$': True, 'b': {'$': True}, '#': {'$': True}} for r in 'ABCDEFG'}
+        return self._b
+    def prob(self, im):
+        h, w = im.shape[:2]; W = max(48, int(round(48 * w / h))); x = cv2.resize(im, (W, 48), interpolation=cv2.INTER_AREA if h > 48 else cv2.INTER_CUBIC)
+        x = np.pad(x, ((0, 0), (0, max(0, 160 - W))), constant_values=255).astype(np.float32) / 127.5 - 1
+        y = self.s.run(None, {self.s.get_inputs()[0].name: np.repeat(x[None, None], 3, axis=1)})[0][0]
+        return y[:max(2, int(math.ceil(y.shape[0] * min(1, (W + 8) / x.shape[1]))))]
+    def decifra(self, P, largo=14, solo_basso=False):
+        """CTC con la grammatica: torna la sigla migliore e quanto perde, per lettera, rispetto alla lettura libera."""
+        L = np.log(np.maximum(P, 1e-9)); libera = float(L.max(axis=1).sum()); C = {c: L[:, i].max(axis=1) for c, i in self.car.items() if i}
+        if solo_basso: C.update({c: L[:, i].max(axis=1) for c, i in self.min.items()})
+        F = {'': (0.0, -1e9, (self.bassi if solo_basso else self.tr, solo_basso))}; add = np.logaddexp
+        for t in range(len(L)):
+            N = {}
+            def su(s, pb, pn, st):
+                a = N.get(s); N[s] = (add(a[0], pb), add(a[1], pn), st) if a else (pb, pn, st)
+            for s, (pb, pn, st) in F.items():
+                su(s, add(pb, pn) + L[t, 0], -1e9, st)
+                if s: su(s, -1e9, pn + C[s[-1]][t], st)
+                for c, st2 in self._segue(st):
+                    if c not in C: continue
+                    su(s + c, -1e9, (pb if s and s[-1] == c else add(pb, pn)) + C[c][t], st2)
+            F = dict(sorted(N.items(), key=lambda k: -max(k[1][0], k[1][1]))[:largo])
+        fin = [(float(add(a, b)), s) for s, (a, b, st) in F.items() if s and '$' in st[0]]
+        self.pari = False
+        if not fin: return None, -99.0
+        fin.sort(reverse=True); v, s = fin[0]; pari = len(fin) > 1 and v - fin[1][0] < 2.3
+        # il taglio della ø in foto sparisce: se la lettura libera ne vedeva traccia, vale come dubbio
+        self.pari = pari; return s, (v - libera) / (len(s) + 1)
+
+def fascia(im, xs, tops, u, sopra):
+    """La striscia sopra il rigo, raddrizzata: la riga 0 e' in alto, l'ultima tocca quasi il pentagramma."""
+    x0, x1 = int(max(0, min(xs) - 2 * u)), int(min(im.shape[1] - 1, max(xs) + 2 * u)); X = np.arange(x0, x1, dtype=np.float32); T = np.interp(X, xs, tops).astype(np.float32)
+    al = int(sopra); Y = np.arange(al, dtype=np.float32)[:, None] - al + T[None]
+    return cv2.remap(im, np.repeat(X[None], al, axis=0), Y, cv2.INTER_LINEAR, borderValue=255), x0
+
+def gruppi(b, u):
+    """Raggruppa le macchie vicine in possibili sigle: riquadri x0, x1, y0, y1."""
+    H, W = b.shape; n, lab, st, _ = cv2.connectedComponentsWithStats(b.astype(np.uint8), connectivity=8); q = []
+    for x, y, w, h, a in st[1:]:
+        if a < .05 * u * u or w > 5 * u or h > 4.2 * u: continue
+        if y + h >= H - 1 or y <= 1: continue  # note che spuntano dal rigo, gambi e teste del rigo di sopra
+        if w > 1.5 * u and .3 * u < h < 1.3 * u and a < .38 * w * h: continue  # legature
+        q.append([x, x + w, y, y + h])
+    q.sort(); g = []
+    for c in q:
+        for k in g:
+            if c[0] - k[1] < .62 * u and c[2] < k[3] + .45 * u and c[3] > k[2] - .45 * u:
+                k[0] = min(k[0], c[0]); k[1] = max(k[1], c[1]); k[2] = min(k[2], c[2]); k[3] = max(k[3], c[3]); break
+        else: g.append(list(c))
+    return [k for k in g if .9 * u <= k[3] - k[2] <= 5.2 * u and .5 * u <= k[1] - k[0] <= 9 * u]
+
+def buco(p):
+    """Una A ha un buco in mezzo, un cappelletto ^ no."""
+    q = cv2.resize(p, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC); _, b = cv2.threshold(q, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    c, h = cv2.findContours(b, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE); return h is not None and any(k[3] >= 0 and cv2.contourArea(c[i]) > .004 * b.size for i, k in enumerate(h[0]))
+
+def spezza(p, u):
+    """Accordo sopra, basso sotto, divisi da una linea dritta o storta: due immagini, una per parte."""
+    H, W = p.shape; b = cv2.adaptiveThreshold(p, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, int(4 * u) | 1, 18)
+    S = cv2.HoughLinesP(b, 1, np.pi / 180, int(.8 * u), minLineLength=1.5 * u, maxLineGap=.25 * u)
+    if S is None: return None
+    best = None
+    for x0, y0, x1, y1 in S.reshape(-1, 4):
+        if x1 < x0: x0, y0, x1, y1 = x1, y1, x0, y0
+        a = math.degrees(math.atan2(y0 - y1, x1 - x0)); l = math.hypot(x1 - x0, y1 - y0); my = (y0 + y1) / 2 / H
+        if -8 <= a <= 62 and .25 < my < .8 and (best is None or l > best[0]): best = (l, x0, y0, x1, y1)
+    if not best: return None
+    _, x0, y0, x1, y1 = map(float, best); k = (y1 - y0) / max(1, x1 - x0); X, Y = np.meshgrid(np.arange(W), np.arange(H)); D = (Y - (y0 + k * (X - x0))) / math.hypot(1, k)
+    sp = .3 * u; vicino = (X >= x0 - .4 * u) & (X <= x1 + .4 * u); out = []
+    for parte in (D < 0, D > 0):
+        q = p.copy(); q[~parte | (np.abs(D) < sp) & vicino] = 255; z = np.where(q < 140)
+        if len(z[0]) < .3 * u * u: return None
+        m = int(.25 * u); q = q[max(0, z[0].min() - m):z[0].max() + m, max(0, z[1].min() - m):z[1].max() + m]
+        out.append(cv2.copyMakeBorder(q, m, m, m, m, cv2.BORDER_CONSTANT, value=255))
+    return out
+
+def leggi_fascia(L, im, xs, tops, u, sopra, eco=None):
+    f, x0 = fascia(im, xs, tops, u, sopra); f = np.clip(f, 0, 255).astype(np.uint8)
+    b = cv2.adaptiveThreshold(f, 1, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, int(4 * u) | 1, 18); out = []
+    m = int(.28 * u); P = cv2.copyMakeBorder(f, m, m, m, m, cv2.BORDER_REPLICATE)
+    for a, z, s, g in sorted(gruppi(b, u)):
+        p = P[s:g + 2 * m, a:z + 2 * m]; t, c = L.decifra(L.prob(p)); pari = L.pari
+        if t == 'A' and not buco(p): t, c = None, -99.0
+        if g - s > 2.1 * u and (c < -.4 or len(t or '') < 3):  # troppo alta per una sigla cosi' corta: forse c'e' il basso sotto
+            due = spezza(p, u); t, c = None, -99.0
+            if due:
+                (t1, c1), (t2, c2) = L.decifra(L.prob(due[0])), L.decifra(L.prob(due[1]), solo_basso=True)
+                if t1 and t2: t, c = t1 + '/' + t2, min(c1, c2)
+        if eco: eco(a + x0, z + x0, s, g, t, c, P[s:g + 2 * m, a:z + 2 * m])
+        if t and c > -.8: out.append(dict(x=a + x0, x1=z + x0, y=s, h=(g - s) / u, t=t, c=c, d=pari or c < -.25 or 'o7' in t))  # il taglio della ø in foto sparisce: °7 va sempre confermato
+    return out
+
+def pagina_con_sigle(q):
+    """Lettere di prova e macchie non fanno una pagina di accordi: ne servono almeno tre, su radici diverse."""
+    return len(q) >= 3 and len({k['t'][:2] if k['t'][1:2] in ('b', '#') else k['t'][0] for k in q}) >= 2 and sum(len(k['t']) > 1 for k in q) >= max(2, .25 * len(q))
+
+# ---- dal foglio alla battuta
+KIND = {'': 'major', 'm': 'minor', '-': 'minor', 'min': 'minor', 'mi': 'minor', '+': 'augmented', 'aug': 'augmented', 'o': 'diminished', 'dim': 'diminished', 'o7': 'diminished-seventh', 'dim7': 'diminished-seventh',
+        'ø': 'half-diminished', 'ø7': 'half-diminished', '7': 'dominant', '9': 'dominant-ninth', '11': 'dominant-11th', '13': 'dominant-13th', '6': 'major-sixth', '5': 'power', 'sus4': 'suspended-fourth', 'sus': 'suspended-fourth', 'sus2': 'suspended-second',
+        'maj7': 'major-seventh', 'Maj7': 'major-seventh', 'ma7': 'major-seventh', 'M7': 'major-seventh', 'Δ': 'major-seventh', 'Δ7': 'major-seventh', 'm7': 'minor-seventh', '-7': 'minor-seventh', 'min7': 'minor-seventh', 'mi7': 'minor-seventh', 'm6': 'minor-sixth', '-6': 'minor-sixth'}
+def armonia(t, off, dubbio):
+    basso = None
+    if '/' in t[1:] and t.rsplit('/', 1)[1][:1] in tuple('ABCDEFG'): t, basso = t.rsplit('/', 1)
+    def nota(tag, s): return f'<{tag}><{tag}-step>{s[0]}</{tag}-step>' + (f'<{tag}-alter>{ {"b": -1, "#": 1}[s[1]] }</{tag}-alter>' if len(s) > 1 else '') + f'</{tag}>'
+    n = 2 if t[1:2] in ('b', '#') else 1; q = t[n:]
+    k = KIND.get(q) or ('dominant' if q[:1] in ('7', '9', '1') else 'minor-seventh' if q[:1] in ('m', '-') and 'a' not in q else 'other')
+    return '<harmony' + (' data-dubbio="1"' if dubbio else '') + '>' + nota('root', t[:n]) + f'<kind text="{q}">{k}</kind>' + (nota('bass', basso) if basso else '') + (f'<offset>{off}</offset>' if off else '') + '</harmony>'
+
+class Pagina:
+    def __init__(self): self.righe = []; self.im = None
+    def nuova(self): self.__init__()
+    def rigo(self, im, staff, bars):
+        self.im = im; g = staff.grid; self.righe.append(dict(x=[float(p.x) for p in g], su=[float(p.y[0]) for p in g], giu=[float(p.y[-1]) for p in g], u=float(staff.average_unit_size), bar=sorted(bars)))
+    def leggi(self, L):
+        tutte = []; ord_ = sorted(self.righe, key=lambda r: np.median(r['su']))
+        for r in self.righe:
+            j = ord_.index(r); u = r['u']; alto = 7.5 * u
+            if j: p = ord_[j - 1]; alto = min(alto, float(np.min(np.array(r['su']) - np.interp(r['x'], p['x'], p['giu']))) - 1.2 * u)
+            r['sigle'] = leggi_fascia(L, self.im, r['x'], r['su'], u, alto) if alto > 1.5 * u else []; tutte += r['sigle']
+        if not pagina_con_sigle(tutte):
+            for r in self.righe: r['sigle'] = []
+        return sum(len(r['sigle']) for r in self.righe)
+
+import re
+def _confini(r, n, primi, ultimi):
+    """Le n-1 stanghette tra le battute del rigo: quelle viste, o a meta' strada tra le note se non tornano."""
+    u = r['u']; x0, x1 = r['x'][0], r['x'][-1]; B = []
+    for b in r['bar']:
+        if b < x0 + 2.2 * u or b > x1 - 1.6 * u: continue
+        if B and b - B[-1] < 1.6 * u: B[-1] = b
+        else: B.append(b)
+    if len(B) == n - 1: return [x0] + B + [x1]
+    out = [x0]
+    for i in range(n - 1):
+        a = ultimi[i] if ultimi[i] is not None else out[-1]; z = primi[i + 1] if primi[i + 1] is not None else a + (x1 - a) / (n - i)
+        c = [b for b in B if a - .8 * u <= b <= z + 1.5 * u and b > out[-1]]; out.append(c[-1] if c else max(out[-1] + u, (a + z) / 2))
+    return out + [x1]
+
+def _tempi(f, battiti):
+    """Posizioni lungo la battuta (0-1) -> tempi. Una sigla sola sta sul primo, due in quattro stanno su primo e terzo."""
+    n = len(f)
+    if n == 1: return [0 if f[0] < .45 else min(battiti - 1, round(f[0] * battiti))]
+    if n == 2 and battiti == 4 and f[0] < .45 and f[1] - f[0] > .22 and f[1] < .82: return [0, 2]
+    if n == battiti: return list(range(n))
+    t = []
+    for i, x in enumerate(f):
+        v = 0 if i == 0 and x < .3 else min(battiti - 1, max(0, round(x * (battiti + .4) - .25))); t.append(max(v, t[-1] + 1) if t else v)
+    return t if t[-1] < battiti else [i * battiti / n for i in range(n)]
+
+def scrivi(xml, pag, scala):
+    """Mette le sigle nel MusicXML di homr, battuta per battuta, nella prima parte."""
+    fine = xml.find('</part>'); testa, coda = xml[:fine], xml[fine:]; pz = re.split(r'(<print new-system="yes"[^>]*/>)', testa); div = 1; bat = (4, 4); n = -1
+    for i in range(2, len(pz), 2):
+        n += 1; seg = pz[i]; mis = re.split(r'(?=<measure )', seg); vere = mis if i == len(pz) - 1 else mis[:-1]
+        if n >= len(pag.righe): break
+        r = pag.righe[n]; X = [[int(a) / scala for a in re.findall(r'imgpos: (-?\d+),', re.split(r'<backup>', m)[0])] for m in vere]
+        C = _confini(r, len(vere), [min(x) if x else None for x in X], [max(x) if x else None for x in X])
+        for k, m in enumerate(vere):
+            d = re.findall(r'<divisions>(\d+)', m); div = int(d[-1]) if d else div; t = re.findall(r'<beats>(\d+)</beats><beat-type>(\d+)', m); bat = tuple(map(int, t[-1])) if t else bat
+            u = r['u']; q = [s for s in r['sigle'] if (C[k] - .9 * u if k else -1e9) <= s['x'] < (C[k + 1] - .9 * u if k < len(vere) - 1 else 1e9)]
+            if not q: continue
+            tt = _tempi([max(0, min(1, (s['x'] - C[k]) / max(1, C[k + 1] - C[k]))) for s in q], bat[0]); p = m.find('<note')
+            if p >= 0: vere[k] = m[:p] + ''.join(armonia(s['t'], int(round(b * 4 / bat[1] * div)), s['d']) for s, b in zip(q, tt)) + m[p:]
+        pz[i] = ''.join(vere if i == len(pz) - 1 else vere + mis[-1:])
+    return ''.join(pz) + coda

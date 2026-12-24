@@ -69,6 +69,7 @@ h3{margin:14px 0 2px;font-size:16px}
 <div class="row"><label for="view">Vista</label><select id="view"><option value="solo">Solo spartito</option><option value="pistoni">Spartito e tre pistoni</option><option value="corsie">Spartito e note che scendono</option></select></div>
 <div class="row"><span>Da battuta</span><input id="from" type="number" min="1" aria-label="Da battuta"><span>a</span><input id="to" type="number" min="1" aria-label="A battuta"></div>
 <div class="row"><label for="loop">Ripeti in loop</label><input id="loop" type="checkbox"></div>
+<div class="row"><label for="vacc">Mostra gli accordi</label><input id="vacc" type="checkbox" checked></div>
 <div class="row"><label for="fmt">Spartito</label><select id="fmt"><option value="auto">Automatico</option><option value="righe">Righe che salgono</option><option value="blocchi">Due blocchi</option></select></div>
 <div class="row"><label for="pl">Battute per riga</label><select id="pl"><option>2</option><option>4</option><option>6</option><option selected>8</option></select></div>
 <div class="row"><label for="per">Battute per blocco</label><select id="per"><option>1</option><option>2</option><option selected>4</option></select></div>
@@ -99,7 +100,7 @@ h3{margin:14px 0 2px;font-size:16px}
 <section id="fprog" hidden><div id="fst" aria-live="polite"></div><div id="fbar"><div id="ffill"></div></div><small id="fsub"></small></section>
 <section id="ferr" hidden><p id="fmsg"></p><pre id="frep"></pre><button id="fcopy">Copia resoconto</button></section>
 <div class="end"><button id="fgo" class="go" hidden></button><button id="fcl">Chiudi</button></div>
-<small style="margin-top:14px">La prima volta scarica circa 180 MB. Tieni aperta la pagina durante la lettura.<br>Uses homr (<a href="https://github.com/liebharc/homr">github.com/liebharc/homr</a>), licensed under AGPL-3.0. homr model weights by the homr contributors, CC BY-SA 4.0; un modello è stato compresso a 8 bit.</small></dialog>
+<small style="margin-top:14px">La prima volta scarica circa 200 MB. Tieni aperta la pagina durante la lettura.<br>Uses homr (<a href="https://github.com/liebharc/homr">github.com/liebharc/homr</a>), licensed under AGPL-3.0. Sigle degli accordi lette con PP-OCRv6 (PaddleOCR, Apache-2.0). homr model weights by the homr contributors, CC BY-SA 4.0; un modello è stato compresso a 8 bit.</small></dialog>
 <dialog id="dIn"><h2 id="it"></h2><p id="is"></p><div class="end"><button class="go" id="ia">Controlla battuta per battuta</button><button id="ib"></button><button data-close>Suona subito</button></div></dialog>
 <style>
 #dRev{width:min(980px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;margin:auto;border-radius:0;padding:12px 16px max(12px,env(safe-area-inset-bottom))}#dRev[open]{display:flex;flex-direction:column;gap:8px}
@@ -121,6 +122,7 @@ h3{margin:14px 0 2px;font-size:16px}
 <div class="tools"><button data-p="-1">♭ Giù</button><button data-p="1">♯ Su</button><button data-p="-12">Ottava giù</button><button data-p="12">Ottava su</button></div>
 <div class="tools"><button data-v2="4">1</button><button data-v2="2">1/2</button><button data-v2="1">1/4</button><button data-v2="0.5">1/8</button><button data-v2="0.25">1/16</button><button id="rdot">Punto</button><button id="rtri">Terzina</button></div>
 <div class="tools"><button id="rrest">Pausa</button><button id="rtie">Legata</button><button id="radd">Aggiungi dopo</button><button id="rdel">Elimina</button><button id="ru">Annulla</button></div>
+<div id="rch"></div>
 <div id="rPh" hidden><label class="btn"><span id="rPl"></span><input id="rpf" type="file" accept="image/*"></label></div>
 <details><summary>Chiave, tonalità, metro, ritornelli</summary>
 <div class="row"><label for="rsig">Metro, da qui in poi</label><select id="rsig"><option>2/4</option><option>3/4</option><option>4/4</option><option>5/4</option><option>6/4</option><option>2/2</option><option>3/8</option><option>6/8</option><option>9/8</option><option>12/8</option></select></div>
@@ -135,7 +137,7 @@ h3{margin:14px 0 2px;font-size:16px}
 <dialog id="dTar" aria-labelledby="tt"><div class="wh"><h2 id="tt"></h2><small id="tn"></small></div><p id="tx" aria-live="polite"></p>
 <div id="tb" hidden><div id="tf"></div></div><div id="ta" hidden><b id="tnota">…</b><div id="tl"><i></i><i></i><i></i><span id="tp"></span></div><small id="tc"></small></div>
 <div id="tr"></div><div class="end"><button class="go" id="tk1"></button><button id="tk2" hidden></button><button id="tk3">Annulla</button></div></dialog>
-<style>#dTar button:disabled{opacity:.4}#tb{height:10px;border-radius:5px;background:#ffffff1f;overflow:hidden;margin:16px 0}#tf{height:100%;width:0;background:var(--brass)}#ta{text-align:center;margin:14px 0}#tnota{font:400 44px/1.2 'Alfa Slab One',serif;color:var(--brass)}#tl{position:relative;height:26px;margin:10px 0;border-radius:6px;background:linear-gradient(90deg,#e0492b55,#d98e0055 25%,#1f9c8499 42%,#1f9c8499 58%,#d98e0055 75%,#e0492b55)}#tl i{position:absolute;left:50%;top:0;width:2px;height:100%;background:#fff3dc}#tl i:nth-child(1),#tl i:nth-child(2){opacity:.3}#tl i:nth-child(1){left:20%}#tl i:nth-child(2){left:80%}#tp{position:absolute;top:-4px;width:6px;height:34px;margin-left:-3px;border-radius:3px;background:#fff3dc;left:50%;transition:left .08s linear}#tr .row{border-top:1px solid #ffffff1f}#tr b{white-space:nowrap}#mscelta{max-width:min(300px,56vw);text-overflow:ellipsis}</style>
+<style>#dTar button:disabled{opacity:.4}#tb{height:10px;border-radius:5px;background:#ffffff1f;overflow:hidden;margin:16px 0}#tf{height:100%;width:0;background:var(--brass)}#ta{text-align:center;margin:14px 0}#tnota{font:400 44px/1.2 'Alfa Slab One',serif;color:var(--brass)}#tl{position:relative;height:26px;margin:10px 0;border-radius:6px;background:linear-gradient(90deg,#e0492b55,#d98e0055 25%,#1f9c8499 42%,#1f9c8499 58%,#d98e0055 75%,#e0492b55)}#tl i{position:absolute;left:50%;top:0;width:2px;height:100%;background:#fff3dc}#tl i:nth-child(1),#tl i:nth-child(2){opacity:.3}#tl i:nth-child(1){left:20%}#tl i:nth-child(2){left:80%}#tp{position:absolute;top:-4px;width:6px;height:34px;margin-left:-3px;border-radius:3px;background:#fff3dc;left:50%;transition:left .08s linear}#tr .row{border-top:1px solid #ffffff1f}#tr b{white-space:nowrap}#rch .row{padding:4px 0}#rch label{display:flex;align-items:center;gap:8px;color:var(--soft)}#rch input{width:64px;text-align:center}#rch input.sg{width:118px;font-size:18px}#rch input.no{outline:2px solid #ff7454}#mscelta{max-width:min(300px,56vw);text-overflow:ellipsis}</style>
 <dialog id="dErr" aria-labelledby="wt"><div class="wh"><h2 id="wt"></h2><small id="wb"></small><button data-close aria-label="Chiudi">✕</button></div>
 <p id="wx"></p><div class="wn"><div><small>Serviva</small><b id="w1"></b><canvas id="d1"></canvas></div><div id="wg"><small id="wl"></small><b id="w2"></b><canvas id="d2"></canvas></div></div>
 <canvas id="cT" aria-hidden="true"></canvas><small>Riquadro giallo: la nota scritta. Verde giusto, rosso sbagliato.<span id="wj"> Va staccata: conta solo la parte più chiara.</span></small><p id="wp"></p>
@@ -241,7 +243,7 @@ root.readPage=async function(page,OPS){
 })(typeof window!=='undefined'?window:globalThis);
 </script>
 <script>// generato da build.mjs
-window.VERSIONI=[{"n":"0.12.1","d":"2026-12-24","c":["Taratura: sente anche i suoni deboli, dice perché non funziona e fa scegliere il microfono","La cancellazione dell'eco del browser ora è spenta per forza"]},{"n":"0.12.0","d":"2026-12-24","c":["Taratura del microfono: il telefono misura da solo rumore e ritardo, poi controlla l'accordatura","Severità: si parte da Prova, nuovo livello intermedio Prova generale","La di riferimento da 436 a 448"]},{"n":"0.11.0","d":"2026-12-24","c":["Severità in Opzioni: Prova, Concerto, Maestro e Maestro Angelo, che vuole tutto perfetto","Il giallo segnala anche note giuste ma attaccate fuori tempo, stonate o troppo corte. Vale 50 punti"]},{"n":"0.10.0","d":"2026-12-24","c":["Note gialle: altezza o posizione giuste ma fuori tempo, oppure crescenti e calanti. Valgono metà","Cappelletto e punto di staccato: la nota corta è giudicata sulla parte da tenere davvero","Corretti colori e spiegazioni quando si cambia velocità mentre si suona"]},{"n":"0.9.0","d":"2026-12-24","c":["Controllo battute: puoi cambiare chiave o tonalità da una battuta in poi, anche se sul foglio il cambio non è stampato"]},{"n":"0.8.0","d":"2026-12-24","c":["Foto: prima di toccare la chiave controlla se è stampata davvero, quindi i cambi di chiave e di tonalità veri restano","Foto: nei fogli con la chiave solo in cima porta avanti anche l'armatura","Foto: i righi con la chiave incerta sono segnati tra i dubbi","Numero di versione e novità in Opzioni"]},{"n":"0.7.1","d":"2026-12-24","c":["Foto: letti i fogli con la chiave solo sul primo rigo","Foto: righi vicini non più scambiati per un pianoforte, ritornelli incompleti dedotti"]},{"n":"0.7.0","d":"2026-12-24","c":["Tocca una nota rossa e l'app spiega l'errore"]},{"n":"0.6.0","d":"2026-12-24","c":["Leggio per computer e tablet: righe da 8 battute che salgono, incise da capo","Pallini delle diteggiature al posto dei pistoni come vista iniziale"]},{"n":"0.5.0","d":"2026-12-24","c":["PDF scansionati, velocità regolabile mentre suoni, spartito a due blocchi"]},{"n":"0.4.0","d":"2026-12-24","c":["Fotografa: dalla foto alle note, tutto sul dispositivo"]},{"n":"0.3.0","d":"2026-12-24","c":["Controllo battuta per battuta ed esportazione MusicXML"]},{"n":"0.2.0","d":"2026-12-24","c":["Apre i file MusicXML"]},{"n":"0.1.0","d":"2026-12-24","c":["Prima versione: legge i PDF di Sibelius, muove i pistoni e dà il punteggio"]}];
+window.VERSIONI=[{"n":"0.13.0","d":"2026-12-24","c":["Accordi: sigle lette dalle foto e dai file MusicXML, disegnate sopra il rigo ed esportate","Accordi modificabili battuta per battuta nel controllo dello spartito"]},{"n":"0.12.1","d":"2026-12-24","c":["Taratura: sente anche i suoni deboli, dice perché non funziona e fa scegliere il microfono","La cancellazione dell'eco del browser ora è spenta per forza"]},{"n":"0.12.0","d":"2026-12-24","c":["Taratura del microfono: il telefono misura da solo rumore e ritardo, poi controlla l'accordatura","Severità: si parte da Prova, nuovo livello intermedio Prova generale","La di riferimento da 436 a 448"]},{"n":"0.11.0","d":"2026-12-24","c":["Severità in Opzioni: Prova, Concerto, Maestro e Maestro Angelo, che vuole tutto perfetto","Il giallo segnala anche note giuste ma attaccate fuori tempo, stonate o troppo corte. Vale 50 punti"]},{"n":"0.10.0","d":"2026-12-24","c":["Note gialle: altezza o posizione giuste ma fuori tempo, oppure crescenti e calanti. Valgono metà","Cappelletto e punto di staccato: la nota corta è giudicata sulla parte da tenere davvero","Corretti colori e spiegazioni quando si cambia velocità mentre si suona"]},{"n":"0.9.0","d":"2026-12-24","c":["Controllo battute: puoi cambiare chiave o tonalità da una battuta in poi, anche se sul foglio il cambio non è stampato"]},{"n":"0.8.0","d":"2026-12-24","c":["Foto: prima di toccare la chiave controlla se è stampata davvero, quindi i cambi di chiave e di tonalità veri restano","Foto: nei fogli con la chiave solo in cima porta avanti anche l'armatura","Foto: i righi con la chiave incerta sono segnati tra i dubbi","Numero di versione e novità in Opzioni"]},{"n":"0.7.1","d":"2026-12-24","c":["Foto: letti i fogli con la chiave solo sul primo rigo","Foto: righi vicini non più scambiati per un pianoforte, ritornelli incompleti dedotti"]},{"n":"0.7.0","d":"2026-12-24","c":["Tocca una nota rossa e l'app spiega l'errore"]},{"n":"0.6.0","d":"2026-12-24","c":["Leggio per computer e tablet: righe da 8 battute che salgono, incise da capo","Pallini delle diteggiature al posto dei pistoni come vista iniziale"]},{"n":"0.5.0","d":"2026-12-24","c":["PDF scansionati, velocità regolabile mentre suoni, spartito a due blocchi"]},{"n":"0.4.0","d":"2026-12-24","c":["Fotografa: dalla foto alle note, tutto sul dispositivo"]},{"n":"0.3.0","d":"2026-12-24","c":["Controllo battuta per battuta ed esportazione MusicXML"]},{"n":"0.2.0","d":"2026-12-24","c":["Apre i file MusicXML"]},{"n":"0.1.0","d":"2026-12-24","c":["Prima versione: legge i PDF di Sibelius, muove i pistoni e dà il punteggio"]}];
 </script>
 <script>// Dai glifi di una parte esportata da Sibelius ricava battute, note, durate, tempi, ritornelli.
 (function(root){
@@ -390,6 +392,34 @@ const NI=['Do','Re','Mi','Fa','Sol','La','Si'];
 root.noteName=e=>NI[e.l]+(e.a===1?'♯':e.a===-1?'♭':'');
 })(typeof window!=='undefined'?window:globalThis);
 </script>
+<script>// Sigle degli accordi: testo semplice come "Bb7/D", con b e # normali. Qui si leggono, si spostano e si scrivono in MusicXML.
+(function(root){
+const SE={C:0,D:2,E:4,F:5,G:7,A:9,B:11},LT='CDEFGAB',
+ K={major:'',minor:'m',augmented:'+',diminished:'o','diminished-seventh':'o7','half-diminished':'ø7',dominant:'7','dominant-ninth':'9','dominant-11th':'11','dominant-13th':'13','major-sixth':'6','minor-sixth':'m6','major-seventh':'maj7','minor-seventh':'m7','major-ninth':'maj9','minor-ninth':'m9','minor-11th':'m11','major-minor':'m(maj7)','augmented-seventh':'+7','suspended-fourth':'sus4','suspended-second':'sus2',power:'5'},
+ V={'-':'minor',min:'minor',mi:'minor',aug:'augmented',dim:'diminished',dim7:'diminished-seventh','ø':'half-diminished','Δ':'major-seventh','Δ7':'major-seventh',Maj7:'major-seventh',ma7:'major-seventh',M7:'major-seventh','-7':'minor-seventh',min7:'minor-seventh',mi7:'minor-seventh','-6':'minor-sixth','-9':'minor-ninth',sus:'suspended-fourth'};
+for(const k in K)if(!(K[k]in V))V[K[k]]=k;
+root.sigla=function(t){ // null se non comincia come un accordo
+  const m=String(t).trim().replace(/♭/g,'b').replace(/♯/g,'#').replace(/[°º]/g,'o').replace(/[−–]/g,'-').match(/^([A-Ga-g])([b#]?)(.*?)(?:\/([A-Ga-g])([b#]?))?$/);
+  if(!m||m[3].length>12||/[^\w#+\-()\/øΔ,. ]/.test(m[3])||/^[a-z]{3,}$/.test(m[3])&&!/^(maj|min|dim|aug|sus|add|alt)/.test(m[3]))return null;
+  return{r:m[1].toUpperCase(),a:m[2],q:m[3].replace(/ /g,''),b:m[4]?m[4].toUpperCase()+m[5]:''}};
+const uni=o=>o.r+o.a+o.q+(o.b?'/'+o.b:'');
+root.siglaTesto=t=>{const o=sigla(t);return o?uni(o):null};
+root.siglaBella=t=>{const o=sigla(t),f=x=>x.replace(/b/g,'♭').replace(/#/g,'♯');return o?o.r+f(o.a)+o.q.replace(/b(?=\d)/g,'♭').replace(/#(?=\d)/g,'♯').replace(/^o/,'°')+(o.b?'/'+f(o.b):''):t};
+// un tono sopra, per i fogli scritti in Do: la lettera sale di una
+const su=(l,a)=>{const i=LT.indexOf(l),n=LT[(i+1)%7],d=((SE[l]+(a==='b'?-1:a==='#'?1:0)+2-SE[n])%12+18)%12-6;return d===0?n:d===-1?n+'b':d===1?n+'#':['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'][((SE[n]+d)%12+12)%12]};
+root.siglaSu=t=>{const o=sigla(t);return o?su(o.r,o.a)+o.q+(o.b?'/'+su(o.b[0],o.b[1]):''):t};
+root.siglaDaXML=function(h){
+  const g=s=>h.querySelector(s)?.textContent.trim(),al=x=>+x===-1?'b':+x===1?'#':'',r=g('root > root-step');if(!r)return null;
+  const k=h.querySelector('kind'),kt=k?.textContent.trim();if(kt==='none')return null;let q=k?.getAttribute('text');
+  if(q==null||q===''&&kt!=='major'){q=K[kt]??'';for(const d of h.querySelectorAll('degree')){const v=d.querySelector('degree-value')?.textContent.trim(),a=al(d.querySelector('degree-alter')?.textContent);if(d.querySelector('degree-type')?.textContent.trim()!=='subtract')q+=a?'('+a+v+')':'add'+v}}
+  const b=g('bass > bass-step');return siglaTesto(r+al(g('root > root-alter'))+q+(b?'/'+b+al(g('bass > bass-alter')):''))};
+root.siglaInXML=function(t,off){
+  const o=sigla(t);if(!o)return'';const n=(w,l,a)=>`<${w}><${w}-step>${l}</${w}-step>${a?`<${w}-alter>${a==='b'?-1:1}</${w}-alter>`:''}</${w}>`;
+  const q=o.q.replace(/[()]/g,''),m=q.match(/^(.*?)((?:[b#]\d+)+)$/),base=m?m[1]:q,k=V[o.q]||V[base]||(/^(m(?!a)|-)/.test(q)?'minor-seventh':/^\d/.test(q)?'dominant':'other');
+  const deg=(m&&V[o.q]===undefined?m[2].match(/[b#]\d+/g):[]).map(d=>`<degree print-object="no"><degree-value>${d.slice(1)}</degree-value><degree-alter>${d[0]==='b'?-1:1}</degree-alter><degree-type>${d.slice(1)==='5'?'alter':'add'}</degree-type></degree>`).join('');
+  return`<harmony>${n('root',o.r,o.a)}<kind text="${o.q}">${k}</kind>${o.b?n('bass',o.b[0],o.b[1]):''}${deg}${off?`<offset>${off}</offset>`:''}</harmony>`};
+})(typeof window!=='undefined'?window:globalThis);
+</script>
 <script>// Legge MusicXML (anche .mxl compresso) e produce le stesse battute di score.js, con posizioni per disegnarle.
 (function(root){
 const RIGHE=['G2','F4','C3','C4'],L='CDEFGAB',SEMI=[0,2,4,5,7,9,11],TY={whole:4,half:2,quarter:1,eighth:.5,'16th':.25,'32nd':.125,'64th':.0625,breve:8};
@@ -452,6 +482,7 @@ root.parseMusicXML=function(doc,opt={}){
         const r=tx(e,'rehearsal'),w=tx(e,'words'),q=(e.tagName==='sound'?e:e.querySelector('sound'))?.getAttribute('tempo'),pm=tx(e,'per-minute');
         if(r)b.mark=r.slice(0,3);if(+q||parseFloat(pm))b.bpm=Math.round(+q||parseFloat(pm));
         else if(w&&/mosso|rall|rit\.|accel|allegro|andante|moderato|lento|presto|adagio/i.test(w))b.word=w}
+      else if(e.tagName==='harmony'){if(+(tx(e,'staff')||1)===st.s){let c=siglaDaXML(e);if(c){if(up)c=siglaSu(c);(b.ch=b.ch||[]).push({t:Math.max(0,t+(+tx(e,'offset')||0)/div),c});if(e.getAttribute('data-dubbio'))b.chd=true}}}
       else if(e.tagName==='barline'){
         const r=e.querySelector('repeat')?.getAttribute('direction'),g=e.querySelector('ending');
         if(r==='forward')b.repStart=true;if(r==='backward')b.repEnd=true;if(tx(e,'bar-style')==='light-light'&&e.getAttribute('location')!=='left')b.dbl=true;
@@ -523,7 +554,7 @@ root.sumOf=b=>[...b.ev,...b.rs].reduce((s,e)=>s+(e.full?b.len:e.d),0);
 root.issues=b=>{const r=[],x=sumOf(b)-b.len;
   if((b.ev.length||b.rs.length)&&Math.abs(x)>.02)r.push({k:'sum',x});
   if(b.ev.some(e=>fingering(e.midi)===undefined))r.push({k:'range'});
-  if(b.oct)r.push({k:'oct',x:b.oct});if(b.auto)r.push({k:'auto',x:b.auto});if(b.tq)r.push({k:'tq'});if(b.ded)r.push({k:'ded',x:b.ded});return r};
+  if(b.oct)r.push({k:'oct',x:b.oct});if(b.auto)r.push({k:'auto',x:b.auto});if(b.tq)r.push({k:'tq'});if(b.chd)r.push({k:'ded',x:'sigla'});if(b.ded)r.push({k:'ded',x:b.ded});return r};
 // terzine lette come note normali: la battuta trabocca proprio del valore di una nota
 root.repair=function(bars){
   bars.forEach((b,i)=>{const its=toItems(b),ex=its.reduce((s,x)=>s+(x.full?b.len:durOf(x)),0)-b.len;if(ex<.02||b.pickup)return;
@@ -560,6 +591,7 @@ root.toMusicXML=function(bars,title,tempi){
     const Q=(b.dyn||[]).map(d=>[d.t,`<direction placement="below"><direction-type><dynamics><${d.v}/></dynamics></direction-type></direction>`]);for(const h of b.hp||[])Q.push([h.t,`<direction placement="below"><direction-type><wedge type="${h.c?'crescendo':'diminuendo'}"/></direction-type></direction>`]);for(const c of bars)for(const h of c.hp||[])if(h.n1===b.n)Q.push([h.t1+.001,'<direction placement="below"><direction-type><wedge type="stop"/></direction-type></direction>']);Q.sort((p,q)=>p[0]-q[0]);
     if(b.word)L.push(`<direction placement="above"><direction-type><words>${esc(b.word)}</words></direction-type></direction>`);
     const T=tempi.find(t=>t.n===b.n);if(T)L.push(`<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${T.bpm}</per-minute></metronome></direction-type><sound tempo="${T.bpm}"/></direction>`);
+    for(const c of b.ch||[])L.push(siglaInXML(c.c,Math.round(c.t*D)));
     const its=[...b.ev,...b.rs].sort((p,q)=>p.t-q.t),bm=new Map();
     for(const g of beamGroups(b.ev))if(g.length>1)g.forEach((e,j)=>bm.set(e,j?j===g.length-1?'end':'continue':'begin'));
     if(!its.length)its.push({rest:true,full:true});
@@ -595,11 +627,12 @@ const keyMap=k=>{const m={};for(let i=0;i<Math.abs(k);i++)m[(k>0?SHARP:FLAT)[i]%
 const adv=d=>1.55+1.85*Math.sqrt(d),keyW=k=>k?Math.abs(k)*.95+.6:0;
 // una battuta: note e pause in ordine, con le alterazioni che servono davvero
 function prep(c,key){
-  if(c.rest)return{c,multi:c.n,w:c.n>1?7:5.5,its:[]};
+  const ch=root.conSigle&&c.b.ch||[],cw=ch.reduce((s,q)=>s+siglaBella(q.c).length*1.02+1.1,0);
+  if(c.rest)return{c,ch,multi:c.n,w:Math.max(cw,c.n>1?7:5.5),its:[]};
   const its=toItems(c.b),src=[...c.b.ev,...c.b.rs].sort((p,q)=>p.t-q.t),st={},km=keyMap(key);
   its.forEach((i,n)=>{i.e=src[n];i.t=src[n].t;i.d=src[n].d;i.tup=src[n].tup;if(i.rest)return;const k=i.step,cur=st[k]!==undefined?st[k]:km[((k%7)+7)%7]||0;if(cur!==i.a&&!i.tie)i.sh=i.a;if(!i.tie||cur===i.a)st[k]=i.a});
   let x=.9;for(let n=0;n<its.length;n++){const i=its[n],a=i.sh!==undefined?1.15:0;i.pre=a;x+=a;i.x=x;const nx=its[n+1];i.adv=Math.max(adv(i.d),1.45+(i.dot?.7:0)+(INF(i.v)&&!i.rest?.35:0));x+=i.adv}
-  return{c,its,w:x+.35}}
+  return{c,ch,its,w:Math.max(cw,x+.35)}}
 root.makeLines=function(cells,N,W,H,rows){
   const L=[];let key=null,sig='';
   for(let i=0;i<cells.length;i+=N){const q=cells.slice(i,i+N),l={i0:i,bars:[],head:0};
@@ -608,21 +641,21 @@ root.makeLines=function(cells,N,W,H,rows){
       else{if(k!==key){o.key=[key,k];o.lead+=keyW(k||key)+.3}if(s!==sig){o.sig=b.sig;o.lead+=2.3}}
       key=k;sig=s;const p=cells[i+j-1];if(p&&b.n<=p.end.b.n)o.back=b.n;l.bars.push(o)});
     l.fix=l.head+l.bars.reduce((s,o)=>s+o.lead,0);l.nat=l.bars.reduce((s,o)=>s+o.w,0);l.need=l.fix+l.nat*(q.length<N?N/q.length*.8:1);L.push(l)}
-  const room=(H/rows-20)/13.6,wish=L.map(l=>W/l.need).sort((a,b)=>a-b),g=Math.min(room,wish[Math.floor(wish.length*.3)]||room,15);
+  const room=(H/rows-20)/(L.some(l=>l.bars.some(o=>o.ch.length))?15.6:13.6),wish=L.map(l=>W/l.need).sort((a,b)=>a-b),g=Math.min(room,wish[Math.floor(wish.length*.3)]||room,15);
   for(const l of L){l.s=Math.min(g,W/(l.fix+l.nat*.84));const f=Math.min(l.bars.length<N?1.35:9,(W/l.s-l.fix)/l.nat);let x=l.head;
     for(const o of l.bars){o.x=x;x+=o.lead;o.x1=x+o.w*f;for(const i of o.its)i.X=x+i.x*f+(i.pre?(1-f)*0:0);x=o.x1}l.end=x;
-    const S=l.bars.flatMap(o=>o.its.filter(i=>!i.rest).map(i=>i.step));l.hi=Math.max(l.bars.some(o=>o.multi>1)?2.9:1.2,...l.bars.flatMap(o=>o.its.filter(i=>!i.rest).map(i=>Math.max(0,(i.step-10)/2)+(i.ar?.some(a=>a==='marcato'||a==='fermata'||i.step>=6&&a==='accent')?1.7:i.step>=6?.5:0)+(i.step<6&&i.step>2?0:0))));l.lo=Math.max(1.6,(2-Math.min(6,...S))/2+1)}
+    const S=l.bars.flatMap(o=>o.its.filter(i=>!i.rest).map(i=>i.step));l.hi=Math.max(l.bars.some(o=>o.multi>1)?2.9:1.2,...l.bars.flatMap(o=>o.its.filter(i=>!i.rest).map(i=>Math.max(0,(i.step-10)/2)+(i.ar?.some(a=>a==='marcato'||a==='fermata'||i.step>=6&&a==='accent')?1.7:i.step>=6?.5:0)+(i.step<6&&i.step>2?0:0))));l.ch=l.bars.some(o=>o.ch.length);l.lo=Math.max(1.6,(2-Math.min(6,...S))/2+1)}
   return L};
 root.drawLine=function(g,l,W,H,tempi){ // pentagramma centrato in altezza
-  const s=l.s,yB=H*.5+s*1.6,y=k=>yB-(k-2)*s/2,X=x=>x*s,F=(c,x,yy,z=1)=>{g.font=`${4*s*z}px Musica`;g.fillText(c,x,yy)},R=(x,yy,w,h)=>g.fillRect(x,yy,w,h);
+  const s=l.s,yB=l.ch?Math.max(H*.5+s*2.2,(4+Math.max(l.hi+.35,1.1))*s+Math.max(14,s*1.9)*1.02+Math.max(12,s*1.45)*1.15+3):H*.5+s*1.6,y=k=>yB-(k-2)*s/2,X=x=>x*s,F=(c,x,yy,z=1)=>{g.font=`${4*s*z}px Musica`;g.fillText(c,x,yy)},R=(x,yy,w,h)=>g.fillRect(x,yy,w,h);
   g.fillStyle=g.strokeStyle=INK;g.textAlign='left';g.textBaseline='alphabetic';l.yB=yB;
   const line=Math.max(1,s*.12);for(let i=0;i<5;i++)R(0,yB-i*s-line/2,X(l.end),line);
   F(G.clef,X(.45),yB-s);
   const drawKey=(x,k,old)=>{const n=k||0;if(!n&&old){for(let i=0;i<Math.abs(old);i++)F(G.acc[0],X(x+i*.85),y((old>0?SHARP:FLAT)[i]))}else for(let i=0;i<Math.abs(n);i++)F(G.acc[Math.sign(n)],X(x+i*.95),y((n>0?SHARP:FLAT)[i]))},
     drawSig=(x,q)=>{q.forEach((v,r)=>{const t=[...String(v)].map(c=>String.fromCharCode(0xE080+ +c)).join('');g.font=`${4*s}px Musica`;g.textAlign='center';g.fillText(t,X(x+.95),yB-(r?1:3)*s);g.textAlign='left'})};
   drawKey(3.3,l.key);if(l.sig)drawSig(3.3+keyW(l.key),l.sig);
-  l.notes=[];const ids=new Map(),all=l.bars.flatMap(o=>o.its.filter(i=>!i.rest));let low=l.lo;
-  const small=Math.max(12,s*1.45),topY=yB-4*s-Math.max(l.hi+.5,2.1)*s;
+  let cima=1e9;l.notes=[];const ids=new Map(),all=l.bars.flatMap(o=>o.its.filter(i=>!i.rest));let low=l.lo;
+  const small=Math.max(12,s*1.45),chS=Math.max(14,s*1.9),chY=yB-4*s-Math.max(l.hi+.35,1.1)*s,topY=l.ch?chY-chS*1.02:yB-4*s-Math.max(l.hi+.5,2.1)*s;let chE=-99;
   for(const o of l.bars){const b=o.c.b;
     if(o!==l.bars[0]){let x=o.x+.35;if(o.key){drawKey(x,o.key[1],o.key[0]);x+=keyW(o.key[1]||o.key[0])}if(o.sig)drawSig(x,o.sig)}
     const bw=Math.max(1.2,s*.16);R(X(o.x1)-bw,yB-4*s,bw,4*s);
@@ -631,6 +664,9 @@ root.drawLine=function(g,l,W,H,tempi){ // pentagramma centrato in altezza
     if(b.mark){g.font=`700 ${small*1.15}px Barlow,sans-serif`;const w=g.measureText(b.mark).width;g.lineWidth=1.5;g.strokeRect(hx,topY-small*1.02,w+10,small*1.3);g.fillText(b.mark,hx+5,topY);hx+=w+20}
     const T=tempi.find(t=>t.n===b.n);if(T){F(G.met,hx,topY,.62);g.font=`700 ${small}px Barlow,sans-serif`;g.fillText(`= ${T.bpm}`,hx+s*1.35,topY);hx+=s*1.35+g.measureText(`= ${T.bpm}`).width+10}
     if(b.word){g.font=`italic 700 ${small}px Barlow,sans-serif`;g.fillText(b.word,hx,topY);hx+=g.measureText(b.word).width+10}
+    // sigle: sulla nota del loro tempo, senza accavallarsi
+    for(const q of o.ch){const I=o.its,a=I.filter(i=>i.t<=q.t+.01).pop(),z=I.find(i=>i.t>q.t+.01),x0=a?a.X:o.x+o.lead+.8,x1=z?z.X:o.x1,t0=a?a.t:0,t1=z?z.t:o.c.b.len;let x=X(x0+(q.t-t0)/Math.max(.01,t1-t0)*(x1-x0));if(I.length===1&&I[0].full)x=X(o.x+o.lead+.8+q.t/o.c.b.len*(o.x1-o.x-o.lead-.8));
+      const t=siglaBella(q.c);g.font=`700 ${chS}px Barlow,sans-serif`;x=Math.max(x,chE+chS*.35);g.fillText(t,x,chY);chE=x+g.measureText(t).width}
     if(o.c.rest){const m=(o.x+o.lead+o.x1)/2;if(o.multi>1){const w=(o.x1-o.x)*.62;R(X(m-w/2),yB-2.45*s,X(w),s*.9);R(X(m-w/2),yB-3*s,s*.16,2*s);R(X(m+w/2)-s*.16,yB-3*s,s*.16,2*s);g.textAlign='center';F([...String(o.multi)].map(c=>String.fromCharCode(0xE080+ +c)).join(''),X(m),yB-5.6*s,.9);g.textAlign='left'}else F(G.rest[4],X(m-.55),yB-3*s);continue}
     const N=o.its.filter(i=>!i.rest);
     for(const i of o.its)if(i.rest){if(i.full)F(G.rest[4],X((o.x+o.lead+o.x1)/2-.55),yB-3*s);else{F(G.rest[i.v]||G.rest[.125],X(i.X),i.v===4?yB-3*s:yB-2*s);if(i.dot)F(G.dot,X(i.X+1.35),yB-2.5*s)}}
@@ -656,7 +692,7 @@ root.drawLine=function(g,l,W,H,tempi){ // pentagramma centrato in altezza
     for(const i of N){if(i.tip>yB)low=Math.max(low,(i.tip-yB)/s+.3);let ou=0,od=0;for(const a of i.ar||[]){const above=a==='marcato'||a==='fermata'||!i.up,big=a!=='staccato'&&a!=='tenuto';g.textAlign='center';
       if(above){let yy=y(i.step)-s*(1.05+ou);if(big)yy=Math.min(yy,yB-4.45*s-ou*s,i.up&&i.tip?i.tip-s*.35:1e9);F(G.up[a],X(i.X+.59),yy);ou+=big?1:.7}else{let yy=y(i.step)+s*(1.05+od);if(big)yy=Math.max(yy,yB+.5*s+od*s);F(G.dn[a],X(i.X+.59),yy);od+=big?1:.7;low=Math.max(low,(yy-yB)/s+.9)}g.textAlign='left'}i.ou=ou;i.od=od}}
   // legature: di valore e di frase
-  const bow=(xa,ya,xb,yb,up,h)=>{const m=(xa+xb)/2,k=up?-1:1,d=(xb-xa)*.28;g.beginPath();g.moveTo(xa,ya);g.bezierCurveTo(xa+d,ya+k*h,xb-d,yb+k*h,xb,yb);g.bezierCurveTo(xb-d,yb+k*(h+s*.32),xa+d,ya+k*(h+s*.32),xa,ya);g.fill()};
+  const bow=(xa,ya,xb,yb,up,h)=>{if(up)cima=Math.min(cima,Math.min(ya,yb)-h*.85);const m=(xa+xb)/2,k=up?-1:1,d=(xb-xa)*.28;g.beginPath();g.moveTo(xa,ya);g.bezierCurveTo(xa+d,ya+k*h,xb-d,yb+k*h,xb,yb);g.bezierCurveTo(xb-d,yb+k*(h+s*.32),xa+d,ya+k*(h+s*.32),xa,ya);g.fill()};
   all.forEach((i,n)=>{const p=all[n-1];if(i.tie){const up=!i.up,o=s*(up?-.75:.75),xa=p?X(p.X+1.05):X(i.X)-s*2.2;bow(xa,y(i.step)+o,X(i.X+.1),y(i.step)+o,up,s*.7)}if(n===all.length-1&&i.tieOut)bow(X(i.X+1.1),y(i.step)+(i.up?.75:-.75)*s,X(l.end)-2,y(i.step)+(i.up?.75:-.75)*s,!i.up,s*.7);
     for(const k of i.ss||[])ids.set(k,i)});
   const done=new Set(),arc=(a,b)=>{const ia=a?all.indexOf(a):0,ib=b?all.indexOf(b):all.length-1,z=all.slice(ia,ib+1);if(!z.length)return;const up=!z.every(i=>i.up),ed=i=>up?(i.up?i.tip??y(i.step):y(i.step)-s*(.75+(i.ou||0))):(y(i.step)+s*(.75+(i.od||0)));
@@ -667,6 +703,8 @@ root.drawLine=function(g,l,W,H,tempi){ // pentagramma centrato in altezza
   const at=(o,t)=>{const z=o.its.reduce((p,i)=>!p||Math.abs(i.t-t)<Math.abs(p.t-t)?i:p,null);return z?X(z.X):X(o.x+o.lead+1)},D=l.bars.some(o=>!o.c.rest&&(o.c.b.dyn?.length||o.c.b.hp?.length));
   const yD=yB+(low+1.5)*s;if(D){for(const o of l.bars){if(o.c.rest)continue;let end=-99;for(const d of o.c.b.dyn||[]){const t=[...d.v].map(c=>G.dyn[c]||'').join('');const x=Math.max(at(o,d.t)-s*.3,end+s*.4);F(t,x,yD);end=x+g.measureText(t).width}
     for(const h of o.c.b.hp||[]){const j=l.bars.findIndex(q=>q.c.b.n===h.n1&&!q.c.rest),xa=Math.max(at(o,h.t),end+s*.4),xb=j>=l.bars.indexOf(o)?at(l.bars[j],h.t1)+s:X(l.end)-s,w=s*.62,yy=yD-s*.45;if(xb-xa<s)continue;g.lineWidth=Math.max(1,s*.13);g.beginPath();if(h.c){g.moveTo(xb,yy-w);g.lineTo(xa,yy);g.lineTo(xb,yy+w)}else{g.moveTo(xa,yy-w);g.lineTo(xb,yy);g.lineTo(xa,yy+w)}g.stroke()}}}
+  // le sigle stanno sopra a gambi, travature e legature: misuro dove arrivano e, se serve, ridisegno piu' giu'
+  if(l.ch&&!l.misurata){l.misurata=true;for(const i of all)cima=Math.min(cima,y(i.step)-s*(.6+(i.ou||0)),i.tip??1e9);const h=(yB-4*s-cima)/s;if(h>l.hi){l.hi=h;g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,g.canvas.width,g.canvas.height);g.restore();return root.drawLine(g,l,W,H,tempi)}}
   l.yDots=Math.min(H-9,yB+(low+(D?2.7:1.1))*s+4)};
 })(typeof window!=='undefined'?window:globalThis);
 </script>
@@ -919,14 +957,14 @@ function engrave(g,b,X,Y,k){
   for(const l of Object.values(T)){const ns=l.filter(e=>!e.rest),up=ns.length?mean(ns)<6:true,y=ns.length?(up?Math.max(...ns.map(e=>e.y))+21:Math.min(...ns.map(e=>e.y))-21):b.top+6;g.fillText('3',X((Math.min(...l.map(e=>e.x))+Math.max(...l.map(e=>e.x)))/2),Y(Math.max(b.bot-19,Math.min(b.top+19,y))))}}
 // ---- due blocchi di battute: suoni in uno mentre leggi l'altro
 const per=()=>+$('per').value||4;
-function cellsOf(slots){const C=[];for(const s of slots){if(s.pre)continue;const l=C[C.length-1];if(!s.b.ev.length&&l&&l.rest){l.n++;l.end=s}else C.push({b:s.b,s,end:s,rest:!s.b.ev.length,n:1})}return C}
+function cellsOf(slots){const C=[];for(const s of slots){if(s.pre)continue;const l=C[C.length-1];if(!s.b.ev.length&&l&&l.rest&&!(window.conSigle&&s.b.ch)){l.n++;l.end=s}else C.push({b:s.b,s,end:s,rest:!s.b.ev.length,n:1})}return C}
 const above=e=>e.step===undefined?0:Math.max(0,(e.step-10)/2),below=e=>e.step===undefined?0:Math.max(0,(2-e.step)/2);
 // tre pallini in fila come i pistoni; se le note sono troppo fitte, in colonna
 function dots3(g,x,y,f,r){const col=r<1.6,R=col?2:r,d=2*R+(col?.4:R*.3);g.lineWidth=Math.max(.9,R*.3);g.strokeStyle=g.fillStyle='#2b0710';
   if(f===undefined){g.font='700 13px Barlow,sans-serif';g.textAlign='center';g.fillText('?',x,y+4);return}
   for(let v=1;v<=3;v++){g.beginPath();g.arc(x+(col?0:(v-2)*d),y+(col?(v-2)*d:0),R,0,7);if(f.includes(v))g.fill();g.stroke()}}
 function block(id,cells,ci,ev,on){
-  const el=$(id),key=[S.name,on,ci,ev?ev.t:'',el.clientWidth,el.clientHeight,document.fonts?.status,run?run.done.length+'.'+(run.rv||0):S.rv,cells.map(c=>c.s.t.toFixed(1)+c.b.n+(c.b.edited?JSON.stringify(c.b.ev.map(e=>e.midi)):'')).join()].join('|');
+  const el=$(id),key=[S.name,on,ci,ev?ev.t:'',el.clientWidth,el.clientHeight,document.fonts?.status,run?run.done.length+'.'+(run.rv||0):S.rv,window.conSigle,cells.map(c=>c.s.t.toFixed(1)+c.b.n+(c.b.ch?JSON.stringify(c.b.ch):'')+(c.b.edited?JSON.stringify(c.b.ev.map(e=>e.midi)):'')).join()].join('|');
   if(el._k===key)return;el._k=key;const[g,W,H]=fit(el);el._hit=[];el._err=[];g.fillStyle='#fffaf0';g.fillRect(0,0,W,H);if(!cells.length)return;
   const N=per(),rows=W<620&&N===4?2:1,cols=Math.ceil(N/rows),rh=H/rows,fg=15;
   for(let r=0;r<rows;r++){const L=cells.slice(r*cols,(r+1)*cols);if(!L.length)continue;
@@ -941,6 +979,7 @@ function block(id,cells,ci,ev,on){
       if(cur){g.fillStyle='#edbd5540';g.beginPath();g.roundRect(x0-2,r*rh+3,w+4,rh-6,8);g.fill()}
       const h=(4+up+dn)*sp*k,ys=top+(up+4)*sp*k; // ys: riga piu' bassa del rigo
       g.fillStyle='#2b0710b0';g.font='700 12px Barlow,sans-serif';g.textAlign='left';g.textBaseline='alphabetic';g.fillText(b.n,x0+3,r*rh+14);
+      if(window.conSigle&&b.ch){g.fillStyle='#2b0710';g.font='700 14px Barlow,sans-serif';let e=x0+3+16;for(const c of b.ch){const n=b.ev.filter(v=>v.t<=c.t+.01).pop(),z=b.ev.find(v=>v.t>c.t+.01),p=v=>x0+(v.x-b.x0)*sc-5,a=n?p(n):x0+8,f=z?p(z):x0+w,t0=n?n.t:0,t1=z?z.t:b.len,x=Math.max(e+5,Math.min(a+(c.t-t0)/Math.max(.01,t1-t0)*(f-a),x0+w-g.measureText(siglaBella(c.c)).width-2));g.fillText(siglaBella(c.c),x,r*rh+14);e=x+g.measureText(siglaBella(c.c)).width}}
       if(c.rest){g.strokeStyle='#2b0710';g.lineWidth=Math.max(.8,k*.28);for(let i=0;i<5;i++){g.beginPath();g.moveTo(x0,ys-i*5*k);g.lineTo(x0+w,ys-i*5*k);g.stroke()}g.fillStyle='#2b0710';g.fillRect(x0+w*.2,ys-12*k,w*.6,4*k);g.font=`400 ${Math.max(15,k*11)}px 'Alfa Slab One',serif`;g.textAlign='center';g.fillText(c.n,x0+w/2,ys-22*k);el._hit.push({b,x0,x1:x,y0:r*rh,y1:(r+1)*rh});return}
       const X=v=>x0+(v-b.x0)*sc,Y=v=>ys-(v-b.bot)*sc;
       if(ev&&cur){g.fillStyle='#edbd55';g.beginPath();g.roundRect(X(ev.x)-9,r*rh+5,18,rh-9,8);g.fill()}
@@ -1041,7 +1080,7 @@ function highway(notes,slots,T,cn){
   for(const q of Object.values(tr)){const y1=hy-(q[0].t-T)*V-2,e=q[q.length-1],y0=hy-(e.t+e.d-T)*V+6;if(y1<0||y0>H)continue;const x=L+LW+8;g.strokeStyle=g.fillStyle='#fff3dc';g.lineWidth=2;g.beginPath();g.moveTo(x,y1);g.lineTo(x+7,y1);g.lineTo(x+7,y0);g.lineTo(x,y0);g.stroke();g.font="400 20px 'Alfa Slab One',serif";g.textAlign='left';g.fillText('3',x+13,(y0+y1)/2)}
   g.fillStyle='#fff3dc';g.fillRect(L-6,hy-2,LW+12,4);
   for(let v=1;v<=3;v++){const x=L+(v-.5)*lw,on=held.has(''+v)||(cn&&(!run||run.mode!=='valves')&&cn.f.includes(v));g.beginPath();g.arc(x,hy+22,15,0,7);g.fillStyle=on?COL[v-1]:'#2b0710';g.fill();g.lineWidth=3;g.strokeStyle=COL[v-1];g.stroke();g.fillStyle=on?'#2b0710':COL[v-1];g.font="400 15px 'Alfa Slab One',serif";g.textAlign='center';g.fillText(v,x,hy+23)}}
-function idle(){if(run||!S.bars.length)return;S.rv=(S.rv||0)+1;const b=build(),f=b.notes[0];$('rest').hidden=true;$('pts').textContent='0';$('combo').textContent=$('acc').textContent='';
+function idle(){window.conSigle=$('vacc').checked;if(run||!S.bars.length)return;S.rv=(S.rv||0)+1;const b=build(),f=b.notes[0];$('rest').hidden=true;$('pts').textContent='0';$('combo').textContent=$('acc').textContent='';
   setWide();const wd=document.body.classList.contains('wide'),C=S.cells=cellsOf(b.slots),N=wd?+$('pl').value||8:per();let i=C.findIndex(c=>c.b.n===S.at);if(i<0)i=C.findIndex(c=>S.at>c.b.n&&c.rest&&S.at<=c.end.b.n);if(i<0)i=0;i-=i%N;
   S.ci=i;S.now=0;blocks(C,i,null,false);const v=C.slice(i,i+N).find(c=>!c.rest)||C[i];if(!C.slice(i,i+N).some(c=>c.b.n===S.at))S.at=v?.b.n??null;showBpm(S.at||1);
   $('pager').hidden=C.length<=N;$('chk').hidden=false;$('pv').disabled=!i;$('nx').disabled=i+N>=C.length;
@@ -1056,6 +1095,14 @@ function put(b){R.undo.push(S.bars.slice());if(R.undo.length>60)R.undo.shift();S
 function persist(){if(S.name!=='demo')store.set(S.bk,S.bars)}
 function change(f){const b=cur(),its=toItems(b);if(f(its)===false)return;const n=fromItems(b,its);delete n.auto;delete n.tq;delete n.ded;R.sel=Math.max(0,Math.min(R.sel,n.ev.length+n.rs.length-1));put(n)}
 const it=its=>its[R.sel];
+// accordi della battuta: tempo e sigla, si scrivono come si leggono (Bb7, G-/C, F#m7b5)
+function sigleRiv(b){const box=$('rch');if(box.contains(document.activeElement)&&box._b===b)return;box._b=b;
+  const via=f=>{const c=(cur().ch||[]).map(x=>({...x}));f(c);c.sort((p,q)=>p.t-q.t);const n={...cur(),ch:c.length?c:undefined};delete n.chd;box._b=null;document.activeElement?.blur();R.undo.push(S.bars.slice());S.bars=S.bars.slice();S.bars[R.i]=n;persist();revDraw()};
+  const mk=(t,p)=>Object.assign(document.createElement(t),p);
+  box.replaceChildren(...(b.ch||[]).map((q,i)=>{const d=mk('div',{className:'row'}),l=mk('label',{textContent:'Accordo sul tempo'}),t=mk('input',{type:'number',min:1,max:b.sig[0]+.75,step:.5,value:+(q.t*b.sig[1]/4+1).toFixed(2)}),s=mk('input',{className:'sg',value:siglaBella(q.c),autocapitalize:'off',autocomplete:'off',spellcheck:false}),x=mk('button',{textContent:'✕'});
+    t.setAttribute('aria-label','Tempo');s.setAttribute('aria-label','Sigla');x.setAttribute('aria-label','Elimina accordo');l.append(t);t.onchange=()=>via(c=>c[i].t=Math.max(0,Math.min(b.len-.25,(+t.value-1)*4/b.sig[1])));
+    s.oninput=()=>s.classList.toggle('no',!siglaTesto(s.value));s.onchange=()=>{const v=siglaTesto(s.value);if(v)via(c=>c[i].c=v)};s.onkeydown=e=>{if(e.key==='Enter')s.blur()};x.onclick=()=>via(c=>c.splice(i,1));d.append(l,s,x);return d}),
+    mk('button',{textContent:'Aggiungi accordo',onclick:()=>{const I=toItems(cur()),e=[...cur().ev,...cur().rs].sort((p,q)=>p.t-q.t)[R.sel],oc=new Set((cur().ch||[]).map(c=>c.t));let t=e&&!e.full?e.t:0;while(oc.has(t)&&t<b.len-1)t++;via(c=>c.push({t,c:'C'}));const q=[...$('rch').querySelectorAll('.sg')][(cur().ch||[]).findIndex(c=>c.t===t)];q?.focus();q?.select()}}))}
 function openRev(n,only){stop();$('dIn').open&&$('dIn').close();$('dOpt').open&&$('dOpt').close();$('rkn').checked=false;R.undo=[];R.only=!!only;R.i=Math.max(0,n-1);if(only&&!seiDub(cur())){const k=S.bars.findIndex(seiDub);if(k>=0)R.i=k}R.sel=0;
   if(!$('dRev').open)$('dRev').showModal();$('rok').focus();revDraw()}
 function move(d){let k=R.i+d;if(R.only)while(S.bars[k]&&!seiDub(S.bars[k]))k+=d;if(!S.bars[k]){if(R.only&&d>0){R.only=false;say('',1);$('rm').textContent='Dubbie finite: ora puoi scorrere le altre o chiudere.'}return}R.i=k;R.sel=0;revDraw()}
@@ -1065,7 +1112,7 @@ function confirmBar(){const s=S.bars.slice();R.undo.push(s.slice());let k=R.i;do
 function revDraw(){
   const b=cur(),its=toItems(b),e=its[R.sel],iss=issues(b),ok=S.bars.filter(x=>x.ok).length;
   $('rn2').textContent=`Battuta ${b.n}`;$('rp').textContent=`${ok}/${S.bars.length} controllate`;$('rbar').style.width=ok/S.bars.length*100+'%';
-  const m=iss.map(x=>x.k==='sum'?(x.x>0?`Avanza ${quanto(x.x)}: forse è una terzina, o manca una stanghetta.`:`Manca ${quanto(-x.x)}.`):x.k==='range'?'Una nota è fuori dall\'estensione della tromba.':x.k==='oct'?`Tutto questo rigo sembra letto un'ottava ${x.x>0?'sotto':'sopra'}.`:x.k==='ded'?({barre:'Qui vedo barrette ritmiche, non note: ho messo una pausa.',chiave:'In questo rigo la chiave non era chiara: se le altezze non tornano, controlla tutto il rigo o cambia chiave qui sotto.',forse:'Quattro Si uguali: se sul foglio sono barrette ritmiche, trasformali in pausa.',simile:'Vedo il segno di battuta ripetuta: ho ricopiato quella prima.',rit:'Un segno del ritornello non si leggeva e l\'ho dedotto. Controllalo in Chiave, tonalità, metro, ritornelli.'})[x.x]:x.k==='tq'?'Ci sono tre note sotto una sola trave: se sul foglio hanno un 3, è una terzina.':x.x==='valore'?'Traboccava: una semibreve qui era di sicuro una minima, l\'ho corretta. Controlla.':'Traboccava: ho trasformato le note in terzina. Controlla.');
+  const m=iss.map(x=>x.k==='sum'?(x.x>0?`Avanza ${quanto(x.x)}: forse è una terzina, o manca una stanghetta.`:`Manca ${quanto(-x.x)}.`):x.k==='range'?'Una nota è fuori dall\'estensione della tromba.':x.k==='oct'?`Tutto questo rigo sembra letto un'ottava ${x.x>0?'sotto':'sopra'}.`:x.k==='ded'?({barre:'Qui vedo barrette ritmiche, non note: ho messo una pausa.',chiave:'In questo rigo la chiave non era chiara: se le altezze non tornano, controlla tutto il rigo o cambia chiave qui sotto.',sigla:'Una sigla di accordo non era chiara: confrontala col foglio.',forse:'Quattro Si uguali: se sul foglio sono barrette ritmiche, trasformali in pausa.',simile:'Vedo il segno di battuta ripetuta: ho ricopiato quella prima.',rit:'Un segno del ritornello non si leggeva e l\'ho dedotto. Controllalo in Chiave, tonalità, metro, ritornelli.'})[x.x]:x.k==='tq'?'Ci sono tre note sotto una sola trave: se sul foglio hanno un 3, è una terzina.':x.x==='valore'?'Traboccava: una semibreve qui era di sicuro una minima, l\'ho corretta. Controlla.':'Traboccava: ho trasformato le note in terzina. Controlla.');
   $('rm').textContent=m.join(' ')||(b.ok?'Controllata.':'Le durate tornano. Confronta le altezze.');$('rm').className=iss.some(x=>!soft(x))?'bad':'';
   $('ro').hidden=!b.oct;$('ro').textContent=`Porta il rigo un'ottava ${b.oct>0?'su':'giù'}`;$('ru').disabled=!R.undo.length;
   // foglio originale: ritaglio del PDF o della foto
@@ -1079,7 +1126,8 @@ function revDraw(){
   const wrap=$('rW'),W0=wrap.clientWidth,k=Math.max(2.3,Math.min(4.4,(W0-20)/d.x1,(wrap.clientHeight-50)/64)),w=Math.max(W0,d.x1*k+20);$('cR').style.width=w+'px';const[g,W,H]=fit($('cR'));
   const ox=(W-d.x1*k)/2,mid=(H-46)/2+4,X=x=>ox+x*k,Y=y=>mid-(y-(d.top+d.bot)/2)*k,all=[...d.ev,...d.rs].sort((p,q)=>p.t-q.t),se=all[R.sel],xs=o=>o.full?d.x1/2:o.x;
   if(se){g.fillStyle='#edbd55';g.beginPath();g.roundRect(X(xs(se)-6.5),6,k*13,H-12,10);g.fill()}
-  engrave(g,d,X,Y,k);for(const n of d.ev)if(!n.tie)dots3(g,X(n.x),H-26,fingering(n.midi),4.6);
+  engrave(g,d,X,Y,k);if(b.ch){const P=all.filter(o=>!o.full);g.fillStyle='#2b0710';g.font='700 17px Barlow,sans-serif';g.textAlign='left';let e=-99;for(const c of b.ch){const a=P.filter(o=>o.t<=c.t+.01).pop(),z=P.find(o=>o.t>c.t+.01),x0=a?a.x-4:8,x1=z?z.x-4:d.x1,t0=a?a.t:0,t1=z?z.t:b.len,x=Math.max(e+7,X(x0+(c.t-t0)/Math.max(.01,t1-t0)*(x1-x0)));g.fillText(siglaBella(c.c),x,38);e=x+g.measureText(siglaBella(c.c)).width}}
+  sigleRiv(b);for(const n of d.ev)if(!n.tie)dots3(g,X(n.x),H-26,fingering(n.midi),4.6);
   R.hit=all.map(o=>X(xs(o)));if(se&&w>W0)wrap.scrollLeft=X(xs(se))-W0/2;
   // comandi
   const note=e&&!e.rest;$('rs').textContent=!e?'':e.full?'Pausa intera':(note?noteName(e)+(Math.floor(e.step/7)+4):'Pausa')+`, ${VN[e.v]||''}${e.dot?' col punto':''}${e.tm?' in terzina':''}`+(note?`, ${fingering(e.midi)===undefined?'fuori estensione':fingering(e.midi)?'pistoni '+[...fingering(e.midi)].join('-'):'a vuoto'}`:'');
@@ -1216,11 +1264,11 @@ const showBpm=n=>{const t=S.tempi.filter(t=>t.n<=n).pop();$('bpm').textContent=t
 $('so').onclick=()=>{$('speed').value=100;save();retime();showBpm(S.now||S.at||1)};
 // ---- comandi
 function mode(){const v=$('input').value;$('valves').hidden=v!=='valves';if(v!=='mic')closeMic();if(v==='mic'&&$('guide').checked){$('guide').checked=false;say('Ho spento la tua parte: riaccendila solo con le cuffie',2500)}save();requestAnimationFrame(idle)}
-const IDS=['sev','corto','view','fmt','pl','per','speed','skip','click','guide','la','lat','input'];
+const IDS=['vacc','sev','corto','view','fmt','pl','per','speed','skip','click','guide','la','lat','input'];
 function save(){store.set('o',Object.fromEntries([['v',3]].concat(IDS.map(i=>[i,$(i).type==='checkbox'?$(i).checked:$(i).value]))));$('so').textContent=$('speed').value+'%';$('lo').textContent=$('lat').value+' ms'}
 $('sev').replaceChildren(...Object.entries(LIVELLI).map(([v,l])=>new Option(l.n,v)));$('sev').value='prova';
 const o=store.get('o',{});if(!(o.v>=2))delete o.view;if(!(o.v>=3))delete o.sev;for(const i of IDS)if(i in o)$(i).type==='checkbox'?$(i).checked=o[i]:$(i).value=o[i];
-for(const i of IDS)$(i).addEventListener('input',()=>{save();if(i==='sev')sevd();if(i==='speed')return retime();if(i==='skip'||i==='view'||i==='per'||i==='pl'||i==='fmt'){stop();idle()}});
+for(const i of IDS)$(i).addEventListener('input',()=>{save();if(i==='sev')sevd();if(i==='speed')return retime();if(i==='skip'||i==='view'||i==='per'||i==='pl'||i==='fmt'||i==='vacc'){stop();idle()}});
 for(const i of['from','to'])$(i).onchange=()=>{stop();idle()};
 $('input').onchange=()=>{stop();mode();$('input').blur()};
 $('play').onclick=()=>{if(run){stop();idle()}else start()};

@@ -3,7 +3,7 @@
 #   Prima guardo se la chiave e' stampata davvero: se c'e' non tocco niente (puo' essere un cambio vero),
 #   se manca incollo l'ultima valida con la sua armatura e faccio rileggere, se non e' chiaro segno il rigo;
 # - righi vicini scambiati per un pianoforte.
-import cv2, numpy as np
+import re, cv2, numpy as np
 from homr.model import MultiStaff
 from homr.transformer.vocabulary import EncodedSymbol
 N = 'CDEFGAB'
@@ -137,8 +137,14 @@ def sposta(r, d):  # stessa posizione sul rigo, chiave diversa
             k = int(s.pitch[1:]) * 7 + N.index(s.pitch[0]) + d; s.pitch = N[k % 7] + str(k // 7)
     return [s for s in r if not s.rhythm.startswith('keySignature')]
 
-def installa(M, SP):
-    vero, leggi = M.parse_staffs, SP.parse_staff_tromr
+def installa(M, SP, pagina_sigle=None):
+    vero, leggi, immagine = M.parse_staffs, SP.parse_staff_tromr, SP.parse_staff_image
+    def rigo_immagine(debug, index, staff, image, regions, config, page_to_input_image=None):
+        q = immagine(debug, index, staff, image, regions, config, page_to_input_image)
+        if pagina_sigle is not None and q and any(staff is t for t in stato.get('primi', [])):  # solo il rigo piu' alto di ogni sistema
+            pagina_sigle.rigo(image, staff, [float(b.center[0]) for b in staff.symbols if type(b).__name__ == 'BarLine'])
+            stato['scala'] = (page_to_input_image((1000., 0.))[0] - page_to_input_image((0., 0.))[0]) / 1000
+        return q
     def uno(staff_image, staff, config):
         if not stato['singoli']: return leggi(staff_image=staff_image, staff=staff, config=config)
         i = stato['righi']; k = inchiostro(staff_image, [float(y) for y in staff.grid[0].y]); che = stampata(k); ref = stato['chiave']
@@ -180,9 +186,12 @@ def installa(M, SP):
     def parse(debug, righi, *a, **k):
         righi = separa(righi)
         stato['singoli'] = all(len(r.staffs) == 1 and not r.staffs[0].is_grandstaff for r in righi)
+        stato['primi'] = [r.staffs[0] for r in righi]
+        if pagina_sigle is not None: pagina_sigle.nuova()
         return vero(debug, righi, *a, **k)
-    M.parse_staffs, SP.parse_staff_tromr = parse, uno
+    M.parse_staffs, SP.parse_staff_tromr, SP.parse_staff_image = parse, uno, rigo_immagine
 
 def segna(xml):  # i righi incerti arrivano fino all'app
+    xml = re.sub(r'(<part id="[^"]*"><measure number="\d+">)(?!<print)', r'\1<print new-system="yes" />', xml)  # homr non segna l'inizio del primo rigo
     p = xml.split('<print new-system="yes" />')
     return p[0] + ''.join(('<print new-system="yes" data-dubbio="1" />' if n in stato['dubbi'] else '<print new-system="yes" />') + t for n, t in enumerate(p[1:]))
