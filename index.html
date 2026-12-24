@@ -687,6 +687,10 @@ function engrave(g,b,X,Y,k){
 const per=()=>+$('per').value||4;
 function cellsOf(slots){const C=[];for(const s of slots){if(s.pre)continue;const l=C[C.length-1];if(!s.b.ev.length&&l&&l.rest){l.n++;l.end=s}else C.push({b:s.b,s,end:s,rest:!s.b.ev.length,n:1})}return C}
 const above=e=>e.step===undefined?0:Math.max(0,(e.step-10)/2),below=e=>e.step===undefined?0:Math.max(0,(2-e.step)/2);
+// tre pallini in fila come i pistoni; se le note sono troppo fitte, in colonna
+function dots3(g,x,y,f,r){const col=r<1.6,R=col?2:r,d=2*R+(col?.4:R*.3);g.lineWidth=Math.max(.9,R*.3);g.strokeStyle=g.fillStyle='#2b0710';
+  if(f===undefined){g.font='700 13px Barlow,sans-serif';g.textAlign='center';g.fillText('?',x,y+4);return}
+  for(let v=1;v<=3;v++){g.beginPath();g.arc(x+(col?0:(v-2)*d),y+(col?(v-2)*d:0),R,0,7);if(f.includes(v))g.fill();g.stroke()}}
 function block(id,cells,ci,ev,on){
   const el=$(id),key=[S.name,on,ci,ev?ev.t:'',el.clientWidth,el.clientHeight,document.fonts?.status,cells.map(c=>c.s.t.toFixed(1)+c.b.n+(c.b.edited?JSON.stringify(c.b.ev.map(e=>e.midi)):'')).join()].join('|');
   if(el._k===key)return;el._k=key;const[g,W,H]=fit(el);el._hit=[];g.fillStyle='#fffaf0';g.fillRect(0,0,W,H);if(!cells.length)return;
@@ -695,6 +699,10 @@ function block(id,cells,ci,ev,on){
     const wd=c=>c.rest?44:c.b.x1-c.b.x0+2,sp=5,E=L.flatMap(c=>c.b.ev),up=Math.max(2.5,1.4+Math.max(0,...E.map(above))),dn=Math.max(2.7,1.4+Math.max(0,...E.map(below)));
     const tot=L.reduce((s,c)=>s+wd(c),0),full=tot/L.length*cols,k=Math.min((W-20)/Math.max(tot,Math.min(full,tot*1.8)),(rh-fg-15)/((4+up+dn)*sp),3.6),top=r*rh+14;
     let x=Math.max(10,(W-Math.max(tot,L.length<cols?full:tot)*k)/2);const gap=0;
+    // pallini: grandezza decisa dai passaggi fitti, poi i gruppi troppo vicini si scostano di pochi pixel
+    const D=[];let cx=x;L.forEach((c,q)=>{const u=c.rest?1:k*5/c.b.sp;for(const e of c.b.ev)if(!e.tie)D.push({q,e,x:cx+(e.x-c.b.x0)*u});cx+=wd(c)*k});
+    let dm=99;for(let m=2;m<D.length;m++)dm=Math.min(dm,(D[m].x-D[m-2].x)/2);if(D.length===2)dm=(D[1].x-D[0].x)*1.4;
+    const dr=Math.min(4,dm/8.2-.15),sep=(dr<1.6?5:6.6*dr+3);for(let t=0;t<24;t++)for(let m=1;m<D.length;m++){const o=sep-(D[m].x-D[m-1].x);if(o>0){D[m].x+=o/2;D[m-1].x-=o/2}}
     L.forEach((c,q)=>{const b=c.b,w=wd(c)*k,cur=r*cols+q===ci,sc=k*5/b.sp,x0=x;x+=w+gap;
       if(cur){g.fillStyle='#edbd5540';g.beginPath();g.roundRect(x0-2,r*rh+3,w+4,rh-6,8);g.fill()}
       const h=(4+up+dn)*sp*k,ys=top+(up+4)*sp*k; // ys: riga piu' bassa del rigo
@@ -704,8 +712,7 @@ function block(id,cells,ci,ev,on){
       if(ev&&cur){g.fillStyle='#edbd55';g.beginPath();g.roundRect(X(ev.x)-9,r*rh+5,18,rh-9,8);g.fill()}
       if(b.page){const p=S.pages[b.page-1],yt=b.top+up*b.sp;g.globalCompositeOperation='multiply';g.drawImage(p.c,b.x0*p.k,(p.h-yt)*p.k,(b.x1-b.x0+2)*p.k,(4+up+dn)*b.sp*p.k,x0,top,(b.x1-b.x0+2)*sc,h);g.globalCompositeOperation='source-over'}
       else{g.save();g.beginPath();g.rect(x0-2,r*rh,w+4,rh);g.clip();engrave(g,b,X,Y,sc);g.restore()}
-      const f0=Math.max(10,Math.min(14,5.4*k+4));g.font=`700 ${f0}px Barlow,sans-serif`;g.textAlign='center';g.fillStyle='#2b0710';let lx=-99;
-      for(const e of b.ev){if(e.tie)continue;const f=fingering(e.midi),t=f===undefined?'?':f||'0',ex=X(e.x),tw=g.measureText(t).width;if(ex-tw/2<lx+1)g.font=`700 ${f0*.8}px Barlow,sans-serif`;g.fillText(t,ex,(r+1)*rh-5);lx=ex+tw/2;g.font=`700 ${f0}px Barlow,sans-serif`}
+      for(const o of D)if(o.q===q)dots3(g,o.x,(r+1)*rh-9,fingering(o.e.midi),dr);
       el._hit.push({b,x0,x1:x,y0:r*rh,y1:(r+1)*rh})})}
 }
 // il blocco pari sta sempre sopra e il dispari sotto: quando cambi blocco non si muove niente
@@ -813,7 +820,7 @@ function revDraw(){
   const wrap=$('rW'),W0=wrap.clientWidth,k=Math.max(2.3,Math.min(4.4,(W0-20)/d.x1,(wrap.clientHeight-50)/64)),w=Math.max(W0,d.x1*k+20);$('cR').style.width=w+'px';const[g,W,H]=fit($('cR'));
   const ox=(W-d.x1*k)/2,mid=(H-46)/2+4,X=x=>ox+x*k,Y=y=>mid-(y-(d.top+d.bot)/2)*k,all=[...d.ev,...d.rs].sort((p,q)=>p.t-q.t),se=all[R.sel],xs=o=>o.full?d.x1/2:o.x;
   if(se){g.fillStyle='#edbd55';g.beginPath();g.roundRect(X(xs(se)-6.5),6,k*13,H-12,10);g.fill()}
-  engrave(g,d,X,Y,k);for(const n of d.ev){if(n.tie)continue;const f=fingering(n.midi);for(let v=1;v<=3;v++){g.beginPath();g.arc(X(n.x),H-40+(v-1)*12,4.5,0,7);g.strokeStyle='#2b0710';g.lineWidth=1.3;if(f?.includes(v)){g.fillStyle='#2b0710';g.fill()}g.stroke()}}
+  engrave(g,d,X,Y,k);for(const n of d.ev)if(!n.tie)dots3(g,X(n.x),H-26,fingering(n.midi),4.6);
   R.hit=all.map(o=>X(xs(o)));if(se&&w>W0)wrap.scrollLeft=X(xs(se))-W0/2;
   // comandi
   const note=e&&!e.rest;$('rs').textContent=!e?'':e.full?'Pausa intera':(note?noteName(e)+(Math.floor(e.step/7)+4):'Pausa')+`, ${VN[e.v]||''}${e.dot?' col punto':''}${e.tm?' in terzina':''}`+(note?`, ${fingering(e.midi)===undefined?'fuori estensione':fingering(e.midi)?'pistoni '+[...fingering(e.midi)].join('-'):'a vuoto'}`:'');
