@@ -2,6 +2,12 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.16.0 (2026-12-24)
+- Salti: D.C., D.S., Segno, Coda e Fine si leggono dai PDF e dai MusicXML, si mettono a mano, si suonano e si esportano
+- Ritornelli da ripetere più di due volte, anche con i finali "1.-3." e "4."
+- Dai PDF riconosce l'inizio del ritornello anche dopo il cambio di metro e la figura del metronomo (croma, semiminima)
+- Le pause lunghe si dividono dove cambia il metro o c'è un salto
+
 ## 0.15.0 (2026-12-24)
 - Dalle foto legge i segni di ripetizione: battuta, due battute e barre del movimento, e ricopia la musica
 - Le barre sotto le sigle degli accordi diventano pause: lì si accompagna a piacere
