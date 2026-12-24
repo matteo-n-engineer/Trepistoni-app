@@ -2,6 +2,12 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.14.0 (2026-12-24)
+- Sax soprano, contralto, tenore e baritono: diteggiature sotto le note, microfono e consigli adattati
+- Tolti i pistoni animati e le note che scendono: resta lo spartito
+- Export MusicXML con lo strumento scelto
+- Corretta l'apertura di un file subito dopo aver ricaricato la pagina
+
 ## 0.13.0 (2026-12-24)
 - Accordi: sigle lette dalle foto e dai file MusicXML, disegnate sopra il rigo ed esportate
 - Accordi modificabili battuta per battuta nel controllo dello spartito
