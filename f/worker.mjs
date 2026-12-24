@@ -36,6 +36,7 @@ async function prep(){const T1=performance.now();
   await py.loadPackage(['numpy','opencv-python','pillow','typing-extensions'],{messageCallback(){}});
   py.unpackArchive(await get(B+'homr.zip'),'zip',{extractDir:py.runPython('import site;site.getsitepackages()[0]')});
   py.FS.writeFile('/home/pyodide/ortshim.py',new Uint8Array(await get(B+'ortshim.py')));
+  py.FS.writeFile('/home/pyodide/ritocchi.py',new Uint8Array(await get(B+'ritocchi.py?2')));
   await py.runPythonAsync(`
 import sys,types
 sys.path.insert(0,'/home/pyodide')
@@ -61,10 +62,12 @@ def _extract(im, *a, **k):
     finally:
         js.segStop(); SG._segnet_inference = None
 M.extract = _extract
+import ritocchi, homr.staff_parsing as SP
+ritocchi.installa(M, SP)
 _times = None
 def leggi(prima):
     global _times
-    if prima: _times = None
+    if prima: _times = None; ritocchi.stato.update(chiave=None, campione=None)
     c = M.ProcessingConfig(False, False, False, False, -1, False, False, False, False)
     f = M.process_image('/home/pyodide/foto.jpg', c, XmlGeneratorArguments(None, None, None), _times)
     _times = M.last_time_signatures(ET.parse(f).getroot())

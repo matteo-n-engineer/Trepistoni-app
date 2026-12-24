@@ -403,6 +403,18 @@ root.layoutBar=function(b){
   let x=12;const all=[...b.ev,...b.rs].sort((p,q)=>p.t-q.t);
   for(const e of all){if(e.a||e.nat)x+=6;e.x=x+3;if(!e.rest)e.y=b.bot+(e.step-2)*b.sp/2;x+=11+13*Math.sqrt(e.d)}
   b.x1=Math.max(60,x)};
+// letture da foto: barrette ritmiche, battute ripetute e ritornelli con un pezzo mancante
+const deduci=bars=>{
+  const simile=b=>b.acc&&b.ev.length===1&&!b.rs.length&&b.ev[0].v===4,barrette=b=>b.sig[1]===4&&b.ev.length===b.sig[0]&&!b.rs.length&&b.ev.every(e=>e.v===1&&!e.dot&&e.step===6&&!e.a&&!e.tie);
+  const vuota=b=>{b.ev=[];b.rs=[{t:0,d:b.len,v:4,dot:0,rest:true,full:true}];b.ded='barre';layoutBar(b)};
+  bars.forEach((b,i)=>{if(!simile(b)||!i)return;const p=bars[i-1];if(barrette(p))vuota(p);
+    if(p.ded==='barre'){vuota(b);return}
+    b.ev=p.ev.map(e=>({...e,tie:false,ss:undefined,se:undefined}));b.rs=p.rs.map(e=>({...e}));b.ded='simile';layoutBar(b)});
+  bars.forEach(b=>{if(!b.ded&&barrette(b)&&b.ev[0].midi===71)b.ded='forse'});
+  let s0=0;bars.forEach((b,i)=>{if(b.repStart)s0=i;if(!b.repEnd)return;let s=s0;
+    if(!bars[s].repStart&&bars.slice(s,i+1).every(x=>!x.repStart)){let j=i;while(j>s&&!(bars[j-1].dbl&&bars[j].volta===undefined))j--;if(j>s){s=j;bars[j].repStart=true;bars[j].ded='rit'}}
+    if(bars[i+1]?.volta===2&&!bars.slice(s,i+1).some(x=>x.volta===1)){let e=i+1;while(e<bars.length-1&&!bars[e].dbl&&!bars[e].repEnd)e++;const k=i-(e-i)+1;if(k>s&&e-i<=4){bars[k].volta=1;bars[k].ded='rit'}}
+    s0=i+1})};
 root.staves=function(doc){ // righi disponibili, il primo e' quello di sopra
   const out=[],names={};doc.querySelectorAll('score-part').forEach(p=>names[p.getAttribute('id')]=p.querySelector('part-name')?.textContent.trim());
   doc.querySelectorAll('part').forEach((p,i)=>{const n=+(p.querySelector('attributes staves')?.textContent||1);
@@ -427,7 +439,7 @@ root.parseMusicXML=function(doc,opt={}){
         else if(w&&/mosso|rall|rit\.|accel|allegro|andante|moderato|lento|presto|adagio/i.test(w))b.word=w}
       else if(e.tagName==='barline'){
         const r=e.querySelector('repeat')?.getAttribute('direction'),g=e.querySelector('ending');
-        if(r==='forward')b.repStart=true;if(r==='backward')b.repEnd=true;
+        if(r==='forward')b.repStart=true;if(r==='backward')b.repEnd=true;if(tx(e,'bar-style')==='light-light'&&e.getAttribute('location')!=='left')b.dbl=true;
         if(g?.getAttribute('type')==='start')b.volta=parseInt(g.getAttribute('number'))||undefined}
       else if(e.tagName==='note'){
         if(e.querySelector(':scope > grace'))continue;
@@ -442,7 +454,7 @@ root.parseMusicXML=function(doc,opt={}){
         if(up){midi+=up;step+=1;l=((step%7)+7)%7;a=midi-(60+12*Math.floor(step/7)+SEMI[l])}
         if(Math.abs(a)>1)({l,a,step}=respell(midi,a<0));
         Object.assign(o,{l,a,step,midi,nat:a===0&&tx(e,'accidental')==='natural'});
-        if(ch){const q=b.ev[b.ev.length-1];if(q&&Math.abs(q.t-at)<1e-6){if(midi>q.midi)Object.assign(q,{l,a,step,midi,nat:o.nat});continue}}
+        if(ch){const q=b.ev[b.ev.length-1];if(q&&Math.abs(q.t-at)<1e-6){b.acc=true;if(midi>q.midi)Object.assign(q,{l,a,step,midi,nat:o.nat});continue}}
         const ar=[];for(const[q,v]of[['accent','accent'],['staccato','staccato'],['tenuto','tenuto'],['strong-accent','marcato'],['fermata','fermata']])if(e.querySelector('notations '+q))ar.push(v);if(ar.length)o.ar=ar;
         for(const q of e.querySelectorAll('notations slur')){const k=q.getAttribute('number')||'1',y=q.getAttribute('type');if(y==='stop'&&open[k]){(o.se=o.se||[]).push(open[k]);delete open[k]}}
         for(const q of e.querySelectorAll('notations slur'))if(q.getAttribute('type')==='start')(o.ss=o.ss||[]).push(open[q.getAttribute('number')||'1']=++sid);
@@ -458,6 +470,7 @@ root.parseMusicXML=function(doc,opt={}){
     b.sig=sig;b.key=key;b.sys=sys;b.len=sig[0]*4/sig[1];
     if(m.getAttribute('implicit')==='yes'&&end>0){b.len=end;b.pickup=true}
     layoutBar(b);bars.push(b)}
+  if(bars.some(b=>b.pos))deduci(bars);
   repair(bars);
   return{bars,order:playOrder(bars),warn}};
 })(typeof window!=='undefined'?window:globalThis);
@@ -484,10 +497,12 @@ root.sumOf=b=>[...b.ev,...b.rs].reduce((s,e)=>s+(e.full?b.len:e.d),0);
 root.issues=b=>{const r=[],x=sumOf(b)-b.len;
   if((b.ev.length||b.rs.length)&&Math.abs(x)>.02)r.push({k:'sum',x});
   if(b.ev.some(e=>fingering(e.midi)===undefined))r.push({k:'range'});
-  if(b.oct)r.push({k:'oct',x:b.oct});if(b.auto)r.push({k:'auto'});if(b.tq)r.push({k:'tq'});return r};
+  if(b.oct)r.push({k:'oct',x:b.oct});if(b.auto)r.push({k:'auto',x:b.auto});if(b.tq)r.push({k:'tq'});if(b.ded)r.push({k:'ded',x:b.ded});return r};
 // terzine lette come note normali: la battuta trabocca proprio del valore di una nota
 root.repair=function(bars){
   bars.forEach((b,i)=>{const its=toItems(b),ex=its.reduce((s,x)=>s+(x.full?b.len:durOf(x)),0)-b.len;if(ex<.02||b.pickup)return;
+    // una semibreve insieme ad altre note non ci sta: se da minima la battuta torna, era una minima
+    if(b.len<=4&&its.length>1&&Math.abs(ex-2)<.01){const w=its.filter(x=>x.v===4&&!x.dot&&!x.full&&!x.rest);if(w.length===1){w[0].v=2;bars[i]={...fromItems(b,its),edited:false,auto:'valore'};return}}
     const plain=x=>!x.tm&&!x.dot&&!x.full,c=[];
     for(let k=0;k<its.length;k++)if(its[k].bm==='begin'){let e=k;while(e<its.length-1&&its[e].bm!=='end')e++;const g=its.slice(k,e+1);
       if(g.length%3===0&&g.every(x=>plain(x)&&x.v===g[0].v))for(let q=k;q<=e;q+=3)c.push(q);k=e}
@@ -705,7 +720,7 @@ function openXml(){
 const seiDub=b=>!b.ok&&issues(b).length>0;
 function report(){const d=S.bars.filter(seiDub).length;say('',1);if(S.quiet)return;
   const au=S.bars.filter(b=>b.auto).length;$('it').textContent=`${S.bars.length} battute lette`;
-  $('is').textContent=S.saved?'Ho ritrovato le correzioni che avevi già fatto su questo spartito.':d?`${d} ${d===1?'è da guardare':'sono da guardare'}${au?`, di cui ${au} con terzine che ho corretto io`:''}. Il resto torna, ma una nota letta all'altezza sbagliata non la scopro: un'occhiata a tutte conviene.`:S.pages.length?'Le durate tornano tutte. Da un PDF le note sono di solito esatte: puoi suonare subito.':'Le durate tornano tutte, ma una nota letta all\'altezza sbagliata non la scopro: un\'occhiata conviene.';
+  $('is').textContent=S.saved?'Ho ritrovato le correzioni che avevi già fatto su questo spartito.':d?`${d} ${d===1?'è da guardare':'sono da guardare'}${au?`, di cui ${au} con durate che ho corretto io`:''}. Il resto torna, ma una nota letta all'altezza sbagliata non la scopro: un'occhiata a tutte conviene.`:S.pages.length?'Le durate tornano tutte. Da un PDF le note sono di solito esatte: puoi suonare subito.':'Le durate tornano tutte, ma una nota letta all\'altezza sbagliata non la scopro: un\'occhiata conviene.';
   $('ib').hidden=!d;$('ib').textContent=`Solo le dubbie (${d})`;$('dIn').showModal()}
 async function openPdf(buf,name){
   say('Leggo le note…',1e5);
@@ -984,10 +999,10 @@ let sayT;function say(t,ms){$('msg').textContent=t;$('msg').style.fontSize=t.len
 const R={i:0,sel:0,undo:[],only:false};
 const VN={4:'semibreve',2:'minima',1:'semiminima',.5:'croma',.25:'semicroma',.125:'biscroma'};
 const quanto=x=>{const k=Object.keys(VN).find(v=>Math.abs(v-x)<.02);return k?'una '+VN[k]:x.toFixed(2).replace(/\.?0+$/,'').replace('.',',')+' tempi'};
-const soft=x=>x.k==='auto'||x.k==='tq',cur=()=>S.bars[R.i];
+const soft=x=>x.k==='auto'||x.k==='ded'||x.k==='tq',cur=()=>S.bars[R.i];
 function put(b){R.undo.push(S.bars.slice());if(R.undo.length>60)R.undo.shift();S.bars[R.i]={...b,ok:false};persist();revDraw()}
 function persist(){if(S.name!=='demo')store.set(S.bk,S.bars)}
-function change(f){const b=cur(),its=toItems(b);if(f(its)===false)return;const n=fromItems(b,its);delete n.auto;delete n.tq;R.sel=Math.max(0,Math.min(R.sel,n.ev.length+n.rs.length-1));put(n)}
+function change(f){const b=cur(),its=toItems(b);if(f(its)===false)return;const n=fromItems(b,its);delete n.auto;delete n.tq;delete n.ded;R.sel=Math.max(0,Math.min(R.sel,n.ev.length+n.rs.length-1));put(n)}
 const it=its=>its[R.sel];
 function openRev(n,only){stop();$('dIn').open&&$('dIn').close();$('dOpt').open&&$('dOpt').close();R.undo=[];R.only=!!only;R.i=Math.max(0,n-1);if(only&&!seiDub(cur())){const k=S.bars.findIndex(seiDub);if(k>=0)R.i=k}R.sel=0;
   if(!$('dRev').open)$('dRev').showModal();$('rok').focus();revDraw()}
@@ -998,7 +1013,7 @@ function confirmBar(){const s=S.bars.slice();R.undo.push(s.slice());let k=R.i;do
 function revDraw(){
   const b=cur(),its=toItems(b),e=its[R.sel],iss=issues(b),ok=S.bars.filter(x=>x.ok).length;
   $('rn2').textContent=`Battuta ${b.n}`;$('rp').textContent=`${ok}/${S.bars.length} controllate`;$('rbar').style.width=ok/S.bars.length*100+'%';
-  const m=iss.map(x=>x.k==='sum'?(x.x>0?`Avanza ${quanto(x.x)}: forse è una terzina, o manca una stanghetta.`:`Manca ${quanto(-x.x)}.`):x.k==='range'?'Una nota è fuori dall\'estensione della tromba.':x.k==='oct'?`Tutto questo rigo sembra letto un'ottava ${x.x>0?'sotto':'sopra'}.`:x.k==='tq'?'Ci sono tre note sotto una sola trave: se sul foglio hanno un 3, è una terzina.':'Traboccava: ho trasformato le note in terzina. Controlla.');
+  const m=iss.map(x=>x.k==='sum'?(x.x>0?`Avanza ${quanto(x.x)}: forse è una terzina, o manca una stanghetta.`:`Manca ${quanto(-x.x)}.`):x.k==='range'?'Una nota è fuori dall\'estensione della tromba.':x.k==='oct'?`Tutto questo rigo sembra letto un'ottava ${x.x>0?'sotto':'sopra'}.`:x.k==='ded'?({barre:'Qui vedo barrette ritmiche, non note: ho messo una pausa.',forse:'Quattro Si uguali: se sul foglio sono barrette ritmiche, trasformali in pausa.',simile:'Vedo il segno di battuta ripetuta: ho ricopiato quella prima.',rit:'Un segno del ritornello non si leggeva e l\'ho dedotto. Controllalo in Battuta, metro, ritornelli.'})[x.x]:x.k==='tq'?'Ci sono tre note sotto una sola trave: se sul foglio hanno un 3, è una terzina.':x.x==='valore'?'Traboccava: una semibreve qui era di sicuro una minima, l\'ho corretta. Controlla.':'Traboccava: ho trasformato le note in terzina. Controlla.');
   $('rm').textContent=m.join(' ')||(b.ok?'Controllata.':'Le durate tornano. Confronta le altezze.');$('rm').className=iss.some(x=>!soft(x))?'bad':'';
   $('ro').hidden=!b.oct;$('ro').textContent=`Porta il rigo un'ottava ${b.oct>0?'su':'giù'}`;$('ru').disabled=!R.undo.length;
   // foglio originale: ritaglio del PDF o della foto
@@ -1089,7 +1104,7 @@ $('fgo').onclick=async()=>{
         $('fst').textContent='Riprovo con meno memoria';x=await fread(pg[i],!i,true,on)}
       if(F.run!==my)return;X.push(x)}
     F.w?.terminate();F.w=null;const xml=joinPages(X),d=new Date(),z=n=>String(n).padStart(2,'0'),name=F.name?F.name+' (da scansione).musicxml':`Foto ${z(d.getDate())}-${z(d.getMonth()+1)} ${z(d.getHours())}.${z(d.getMinutes())}.musicxml`,buf=new TextEncoder().encode(xml).buffer;
-    $('dFoto').close();await openFile(buf,name);keep({name,buf});S.photos=null;for(let i=0;i<pg.length;i++){await setPhoto(pg[i].bl,i);keepPhoto(pg[i].bl,name,i)}pg.forEach(p=>URL.revokeObjectURL(p.url));F.pages=[]}
+    $('dFoto').close();try{for(const k of Object.keys(localStorage))if(k.startsWith('tp:b:'+name+':')||k.startsWith('tp:e:'+name+':')||k==='tp:b:'+name||k==='tp:e:'+name)localStorage.removeItem(k)}catch{}await openFile(buf,name);keep({name,buf});S.photos=null;for(let i=0;i<pg.length;i++){await setPhoto(pg[i].bl,i);keepPhoto(pg[i].bl,name,i)}pg.forEach(p=>URL.revokeObjectURL(p.url));F.pages=[]}
   catch(e){if(F.run===my){if(!$('dFoto').open)$('dFoto').showModal();const l=F.last||{};ferr(/^Nella|^In questo/.test(e.message)?e.message:'La lettura non è riuscita.',`${e.message}\nUltimo passo: ${$('fst').textContent}\n${Math.round((Date.now()-t0)/1000)} s, core ${core}, foto ${pg.map(p=>p.size).join(' ')}\n${Object.entries(l.tempi||{}).map(([k,v])=>k+' '+v).join(', ')}\n${navigator.userAgent}`)}}
   finally{clearInterval(iv);try{lock?.release()}catch{}if(F.run===my){F.busy=false;F.run=null;$('fprog').hidden=true;fshow()}}};
 $('fcl').onclick=()=>{if(F.busy){F.run=null;F.busy=false;F.w?.terminate();F.w=null;$('fprog').hidden=true;fshow()}else $('dFoto').close()};
