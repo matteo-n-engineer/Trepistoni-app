@@ -2,6 +2,11 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.14.1 (2026-12-24)
+- Metronomo in 6/8, 9/8 e 12/8: conta a semiminime col punto, con le crome leggere quando il tempo è lento
+- In quei tempi anche i bpm si leggono e si scrivono in semiminime col punto
+- Accento al posto giusto nelle battute in levare
+
 ## 0.14.0 (2026-12-24)
 - Sax soprano, contralto, tenore e baritono: diteggiature sotto le note, microfono e consigli adattati
 - Tolti i pistoni animati e le note che scendono: resta lo spartito
