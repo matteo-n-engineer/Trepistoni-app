@@ -84,7 +84,7 @@ h3{margin:14px 0 2px;font-size:16px}
 #fth{display:flex;gap:10px;overflow-x:auto;padding:4px 0}#fth div{flex:none;width:110px;display:grid;gap:6px}#fth img{width:110px;height:140px;object-fit:cover;border-radius:10px;background:var(--deep)}#fth button{min-height:36px;font-size:14px}
 #fprog{display:grid;gap:8px;margin:12px 0}#fst{font:400 20px/1.2 'Alfa Slab One',serif}#fbar{height:12px;border-radius:6px;background:var(--deep);overflow:hidden}#ffill{height:100%;background:var(--v3)}#frep{background:var(--deep);border-radius:10px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}#dFoto a{color:var(--brass)}
 </style>
-<dialog id="dFoto"><h2>Fotografa lo spartito</h2><p>Una pagina intera per foto, dall'alto e senza ombre nette. Si legge tutto sul dispositivo: la foto non viene inviata a nessuno.</p>
+<dialog id="dFoto"><h2>Fotografa lo spartito</h2><p id="fint">Una pagina intera per foto, dall'alto e senza ombre nette. Si legge tutto sul dispositivo: la foto non viene inviata a nessuno.</p>
 <div id="fth"></div><div class="end" id="fadd"><label class="btn go">Scatta<input id="fcam" type="file" accept="image/*" capture="environment"></label><label class="btn">Scegli dalla galleria<input id="fgal" type="file" accept="image/*" multiple></label></div>
 <section id="fprog" hidden><div id="fst" aria-live="polite"></div><div id="fbar"><div id="ffill"></div></div><small id="fsub"></small></section>
 <section id="ferr" hidden><p id="fmsg"></p><pre id="frep"></pre><button id="fcopy">Copia resoconto</button></section>
@@ -551,8 +551,9 @@ async function openPdf(buf,name){
   for(let i=1;i<=doc.numPages;i++){const p=await doc.getPage(i);raw.push(await readPage(p,pdfjsLib.OPS));
     const v=p.getViewport({scale:2.5}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;
     await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;pages.push({c,h:p.view[3],k:2.5})}
-  const r=parseScore(raw);
-  if(!r.bars.some(b=>b.ev.length))throw Error('In questo PDF non trovo note leggibili. Serve un PDF esportato da Sibelius, non una scansione.');
+  let r=null;try{r=parseScore(raw)}catch{}
+  const no=!r?.bars.some(b=>b.ev.length),mus=no?0:r.bars.filter(b=>b.ev.length),bad=no?0:mus.filter(b=>issues(b).some(x=>x.k==='sum'||x.k==='range')).length;
+  if(no||bad>mus.length*.3){await pdfPhotos(pages,name,no);return false}
   S.doc=null;setScore(r,pages,name);
   report()}
 function setScore(r,pages,name){
@@ -840,10 +841,17 @@ async function keepPhoto(bl,n,pg){try{const d=await idb();d.transaction('f','rea
 $('rpf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const pg=cur().pg||0;await setPhoto(f,pg);keepPhoto(f,S.name,pg);revDraw()}catch{$('rm').textContent='Questa immagine non riesco ad aprirla.'}};
 async function photoBack(){S.photos=null;const n=S.name,N=Math.max(0,...S.bars.map(b=>b.pg||0));if(!S.bars.some(b=>b.pos))return;for(let pg=0;pg<=N;pg++)try{const d=await idb(),b=await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(fk(n,pg));q.onsuccess=()=>r(q.result);q.onerror=()=>r()});if(b&&n===S.name)await setPhoto(b,pg)}catch{}if($('dRev').open)revDraw()}
 // ---- dalla foto alle note, tutto sul dispositivo
-const F={pages:[],w:null,busy:false};
+const F={pages:[],w:null,busy:false,name:''};
+// PDF scansionato, o scritto con simboli che il lettore non conosce: le pagine diventano foto
+async function pdfPhotos(pages,name,scan){
+  F.pages.forEach(p=>URL.revokeObjectURL(p.url));F.pages=[];
+  for(const p of pages){const k=Math.min(2,2600/Math.max(p.c.width,p.c.height)),c=document.createElement('canvas');c.width=Math.round(p.c.width*k);c.height=Math.round(p.c.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(p.c,0,0,c.width,c.height);
+    const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));F.pages.push({bl,url:URL.createObjectURL(bl),size:c.width+'×'+c.height});c.width=p.c.width=0}
+  F.name=name.replace(/\.pdf$/i,'');say('',1);$('ferr').hidden=true;fshow();fnote(scan?'Questo PDF è una scansione: le note vanno lette dall\'immagine, come da una foto. Togli le pagine senza musica e parti.':'Questo PDF non è scritto come quelli di Sibelius e le note non tornano. Lo leggo come una foto: togli le pagine senza musica e parti.');$('dFoto').showModal()}
+const fnote=t=>{$('fint').textContent=t||'Una pagina intera per foto, dall\'alto e senza ombre nette. Si legge tutto sul dispositivo: la foto non viene inviata a nessuno.'};
 const fshow=()=>{$('fth').replaceChildren(...F.pages.map((p,i)=>{const d=document.createElement('div'),m=new Image(),b=document.createElement('button');m.src=p.url;m.alt='Pagina '+(i+1);b.textContent='Togli';b.disabled=F.busy;b.onclick=()=>{URL.revokeObjectURL(p.url);F.pages.splice(i,1);fshow()};d.append(m,b);return d}));
   const n=F.pages.length;$('fgo').hidden=!n||F.busy;$('fgo').textContent=n>1?`Leggi ${n} pagine`:'Leggi la pagina';$('fadd').hidden=F.busy;$('fcl').textContent=F.busy?'Interrompi':'Chiudi'};
-async function fpick(e){const L=[...e.target.files];e.target.value='';$('ferr').hidden=true;for(const f of L){let bm;try{bm=await createImageBitmap(f)}catch{ferr('Non riesco ad aprire questa immagine. Prova con un JPG.');continue}
+async function fpick(e){const L=[...e.target.files];if(!F.pages.length){F.name='';fnote()}e.target.value='';$('ferr').hidden=true;for(const f of L){let bm;try{bm=await createImageBitmap(f)}catch{ferr('Non riesco ad aprire questa immagine. Prova con un JPG.');continue}
   const k=Math.min(1,2600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close();
   const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));F.pages.push({bl,url:URL.createObjectURL(bl),size:c.width+'×'+c.height});c.width=0}fshow()}
 function ferr(t,rep){$('ferr').hidden=false;$('fmsg').textContent=t;$('frep').textContent=rep||'';$('frep').hidden=$('fcopy').hidden=!rep}
@@ -863,13 +871,13 @@ $('fgo').onclick=async()=>{
       let x;try{x=await fread(pg[i],!i,false,on)}catch(e){if(F.run!==my)return;if(/No staffs|No noteheads/i.test(e.message))throw Error(`Nella pagina ${i+1} non trovo righi musicali: rifai la foto più da vicino e dall'alto.`);
         $('fst').textContent='Riprovo con meno memoria';x=await fread(pg[i],!i,true,on)}
       if(F.run!==my)return;X.push(x)}
-    F.w?.terminate();F.w=null;const xml=joinPages(X),d=new Date(),z=n=>String(n).padStart(2,'0'),name=`Foto ${z(d.getDate())}-${z(d.getMonth()+1)} ${z(d.getHours())}.${z(d.getMinutes())}.musicxml`,buf=new TextEncoder().encode(xml).buffer;
+    F.w?.terminate();F.w=null;const xml=joinPages(X),d=new Date(),z=n=>String(n).padStart(2,'0'),name=F.name?F.name+' (da scansione).musicxml':`Foto ${z(d.getDate())}-${z(d.getMonth()+1)} ${z(d.getHours())}.${z(d.getMinutes())}.musicxml`,buf=new TextEncoder().encode(xml).buffer;
     $('dFoto').close();await openFile(buf,name);keep({name,buf});S.photos=null;for(let i=0;i<pg.length;i++){await setPhoto(pg[i].bl,i);keepPhoto(pg[i].bl,name,i)}pg.forEach(p=>URL.revokeObjectURL(p.url));F.pages=[]}
   catch(e){if(F.run===my){if(!$('dFoto').open)$('dFoto').showModal();const l=F.last||{};ferr(/^Nella|^In questo/.test(e.message)?e.message:'La lettura non è riuscita.',`${e.message}\nUltimo passo: ${$('fst').textContent}\n${Math.round((Date.now()-t0)/1000)} s, core ${core}, foto ${pg.map(p=>p.size).join(' ')}\n${Object.entries(l.tempi||{}).map(([k,v])=>k+' '+v).join(', ')}\n${navigator.userAgent}`)}}
   finally{clearInterval(iv);try{lock?.release()}catch{}if(F.run===my){F.busy=false;F.run=null;$('fprog').hidden=true;fshow()}}};
 $('fcl').onclick=()=>{if(F.busy){F.run=null;F.busy=false;F.w?.terminate();F.w=null;$('fprog').hidden=true;fshow()}else $('dFoto').close()};
 $('dFoto').addEventListener('cancel',e=>{if(F.busy)e.preventDefault()});
-$('fcam').onchange=$('fgal').onchange=fpick;$('fot').onclick=()=>{stop();idle();$('ferr').hidden=true;fshow();$('dFoto').showModal()};
+$('fcam').onchange=$('fgal').onchange=fpick;$('fot').onclick=()=>{stop();idle();if(!F.name||!F.pages.length)fnote();$('ferr').hidden=true;fshow();$('dFoto').showModal()};
 $('fcopy').onclick=async()=>{try{await navigator.clipboard.writeText($('frep').textContent);$('fcopy').textContent='Copiato'}catch{$('fcopy').textContent='Tieni premuto sul testo per copiarlo'}};
 // esportazione
 async function exportXml(){const t=$('file').textContent,x=S.out=toMusicXML(S.bars,t,S.tempi),fn=t.replace(/[^\p{L}\d ._-]+/gu,' ').trim()+' - controllato.musicxml',tell=(m,c)=>{for(const i of['rm','om'])$(i).textContent=m;for(const i of['rcp','ocp'])$(i).hidden=!c};
@@ -894,7 +902,7 @@ $('input').onchange=()=>{stop();mode();$('input').blur()};
 $('play').onclick=()=>{if(run){stop();idle()}else start()};
 $('opt').onclick=()=>{stop();idle();$('dOpt').showModal()};$('again').onclick=()=>{$('dEnd').close();start()};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-$('pdf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const b=await f.arrayBuffer();await openFile(b,f.name);keep({name:f.name,buf:b});photoBack()}catch(x){say(x.message||'File non leggibile',7000)}e.target.value=''};
+$('pdf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const b=await f.arrayBuffer();if(await openFile(b,f.name)!==false){keep({name:f.name,buf:b});photoBack()}}catch(x){say(x.message||'File non leggibile',7000)}e.target.value=''};
 const press=(v,on)=>{on?held.add(v):held.delete(v);document.querySelector(`#valves [data-v="${v}"]`).classList.toggle('on',on);if(!run)idle()};
 document.querySelectorAll('#valves button').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(b.dataset.v,true)};b.onpointerup=b.onpointercancel=()=>press(b.dataset.v,false);b.oncontextmenu=e=>e.preventDefault()});
 // tasti: J K L restano validi come alternativa finche' non si personalizza

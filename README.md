@@ -7,7 +7,7 @@ Allenati sulla parte di tromba che devi suonare davvero: apri il PDF o fotografa
 - Serve un Chrome recente; per le foto sono consigliati almeno 6 GB di RAM.
 - La prima foto scarica circa 180 MB: meglio in Wi-Fi.
 - PDF, foto e audio restano sul dispositivo, non vengono inviati a nessuno.
-- Dal PDF legge le parti esportate da Sibelius. Apre anche i file MusicXML.
+- Apre PDF e MusicXML. I PDF di Sibelius si leggono all'istante; quelli scansionati passano al lettore delle foto.
 - Non caricare spartiti in questo repository: sono protetti dal diritto d'autore.
 
 ## Licenze
