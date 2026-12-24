@@ -1,0 +1,12 @@
+node_modules/
+# Spartiti e registrazioni: protetti da diritto d'autore, non vanno nel repository
+*.pdf
+*.musicxml
+*.mxl
+*.sib
+*.mscz
+*.mid
+*.midi
+*.wav
+*.mp3
+*.m4a

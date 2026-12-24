@@ -1,0 +1,41 @@
+{
+ "decoder_pytorch_model_617-b37c78a93962ecd3b4d64c17c1e4e9452e695497.onnx": {
+  "parts": [
+   "m/decoder-0.onnx",
+   "m/decoder-1.onnx"
+  ],
+  "size": 47383675
+ },
+ "encoder_pytorch_model_617-b37c78a93962ecd3b4d64c17c1e4e9452e695497.onnx": {
+  "parts": [
+   "m/encoder-0.onnx"
+  ],
+  "size": 17090549
+ },
+ "numbers_v1.onnx": {
+  "parts": [
+   "m/numbers-0.onnx"
+  ],
+  "size": 14226192
+ },
+ "segnet_308-3296ccd40960f90ca6ab9c035cca945675d30a0f.onnx": {
+  "parts": [
+   "m/segnet-0.onnx",
+   "m/segnet-1.onnx",
+   "m/segnet-2.onnx"
+  ],
+  "size": 57311361
+ },
+ "staff_pieces_h1-165e413e0edb2d8d2486e2bface8f345e6641ec9.onnx": {
+  "parts": [
+   "m/staff_pieces-0.onnx"
+  ],
+  "size": 1378747
+ },
+ "staff_relations_pdmx2-cc40992a36690003f7ed2bebe197016f19242fa6.onnx": {
+  "parts": [
+   "m/staff_relations-0.onnx"
+  ],
+  "size": 1573197
+ }
+}
