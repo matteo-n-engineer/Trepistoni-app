@@ -51,6 +51,8 @@ h1{font:400 22px/1 'Alfa Slab One',serif;margin:0;white-space:nowrap}
 footer{display:flex;gap:8px;padding:8px 16px max(10px,env(safe-area-inset-bottom));align-items:center}
 #play{min-width:104px}#input{flex:1;max-width:260px}
 </style>
+<style>#vel{display:flex;align-items:center;gap:12px;padding:6px 16px 0;font-weight:700}#vel input{flex:1;max-width:520px;min-height:36px;padding:0;background:none;accent-color:var(--brass)}#vel output{color:var(--soft);min-width:4.6em;font-size:15px}#so{min-height:36px;min-width:64px;padding:0 8px}</style>
+<div id="vel"><label for="speed">Velocità</label><input id="speed" type="range" min="30" max="120" step="5" value="80"><button id="so" aria-label="Riporta la velocità al 100%"></button><output id="bpm"></output></div>
 <nav id="marks" aria-label="Sezioni"></nav>
 <footer><button id="play" class="go">Suona</button><select id="input" aria-label="Come giochi"><option value="none">Solo guarda</option><option value="valves">Pistoni</option><option value="mic">Microfono</option></select><button id="opt">Opzioni</button></footer>
 <style>
@@ -64,7 +66,6 @@ h3{margin:14px 0 2px;font-size:16px}
 </style>
 <dialog id="dOpt"><h2>Opzioni</h2>
 <div class="row"><label for="view">Vista</label><select id="view"><option value="pistoni">Tre pistoni</option><option value="corsie">Note che scendono</option></select></div>
-<div class="row"><label for="speed">Velocità <output id="so"></output></label><input id="speed" type="range" min="40" max="110" step="5" value="80"></div>
 <div class="row"><span>Da battuta</span><input id="from" type="number" min="1" aria-label="Da battuta"><span>a</span><input id="to" type="number" min="1" aria-label="A battuta"></div>
 <div class="row"><label for="loop">Ripeti in loop</label><input id="loop" type="checkbox"></div>
 <div class="row"><label for="skip">Accorcia le pause lunghe<small>Tiene solo le ultime 2 battute prima dell'entrata</small></label><input id="skip" type="checkbox" checked></div>
@@ -600,7 +601,7 @@ async function start(){
   ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();await ctx.resume();
   if($('input').value==='mic'&&!mic&&!(await openMic()))return;
   const bus=ctx.createGain();bus.gain.value=.6;bus.connect(ctx.destination);$('pager').hidden=$('chk').hidden=true;
-  run={...build(),bus,t0:ctx.currentTime+.15,si:0,ni:0,ji:0,beat:0,score:0,combo:0,max:0,mode:$('input').value,done:[],fx:0};
+  run={...build(),bus,t0:ctx.currentTime+.15,si:0,ni:0,ji:0,beat:0,score:0,combo:0,max:0,mode:$('input').value,speed:+$('speed').value,done:[],fx:0};
   $('play').textContent='Ferma';$('msg').textContent='';loop()}
 function stop(){if(run){run.bus.disconnect();cancelAnimationFrame(run.raf);run=null}$('play').textContent='Suona'}
 async function openMic(){
@@ -695,7 +696,7 @@ function sheet(id,b,cur){
     if(e.tie)continue;for(let v=1;v<=3;v++){g.beginPath();g.arc(x,y0+(v-1)*10+1,r,0,7);g.lineWidth=1.3;g.strokeStyle='#2b0710';if(f.includes(v)){g.fillStyle='#2b0710';g.fill()}g.stroke()}}}
 function draw(R,T){
   const T0=Math.max(0,T);let si=R.slots.findIndex(s=>T0<s.t+s.dur);if(si<0)si=R.slots.length-1;const s=R.slots[si],nx=R.slots[si+1];
-  const cn=R.notes.find(n=>T0>=n.t&&T0<n.t+n.d),empty=s.pre||!s.b.ev.length;
+  showBpm(S.now=s.b.n);const cn=R.notes.find(n=>T0>=n.t&&T0<n.t+n.d),empty=s.pre||!s.b.ev.length;
   const ahead=R.slots.slice(si+1).find(x=>x.b.ev.length);
   $('rest').hidden=!empty;
   if(empty){const n=R.notes.find(n=>n.t>T0),beat=Math.floor((T0-s.t)/s.q);
@@ -759,7 +760,7 @@ function highway(notes,slots,T,cn){
   for(let v=1;v<=3;v++){const x=L+(v-.5)*lw,on=held.has(''+v)||(cn&&(!run||run.mode!=='valves')&&cn.f.includes(v));g.beginPath();g.arc(x,hy+22,15,0,7);g.fillStyle=on?COL[v-1]:'#2b0710';g.fill();g.lineWidth=3;g.strokeStyle=COL[v-1];g.stroke();g.fillStyle=on?'#2b0710':COL[v-1];g.font="400 15px 'Alfa Slab One',serif";g.textAlign='center';g.fillText(v,x,hy+23)}}
 function idle(){if(run||!S.bars.length)return;const b=build(),f=b.notes[0];$('rest').hidden=true;$('pts').textContent='0';$('combo').textContent=$('acc').textContent='';
   const w=[...new Set(b.slots.filter(s=>!s.pre&&s.b.ev.length).map(s=>s.b))].sort((p,q)=>p.n-q.n);
-  let i=w.findIndex(x=>x.n===S.at);if(i<0)i=0;S.at=w[i]?.n??null;S.hit=null;sheet('c1',w[i]);sheet('c2',w[i+1]);
+  let i=w.findIndex(x=>x.n===S.at);if(i<0)i=0;S.at=w[i]?.n??null;S.now=0;showBpm(S.at||1);S.hit=null;sheet('c1',w[i]);sheet('c2',w[i+1]);
   $('n1').textContent=w[i]?'Battuta '+w[i].n:'';$('n2').textContent=w[i+1]?'Poi '+w[i+1].n:'';$('pager').hidden=w.length<2;$('chk').hidden=false;$('pv').disabled=!i;$('nx').disabled=i>=w.length-1;
   const c=$('view').value==='corsie',m=b.notes.find(n=>n.b===S.at)||f;scene(b.notes,b.slots,m?m.t+(c?-.25:.001):0,c?null:m)}
 let sayT;function say(t,ms){$('msg').textContent=t;$('msg').style.fontSize=t.length>30?'19px':'';$('msg').style.padding='0 24px';clearTimeout(sayT);sayT=setTimeout(()=>$('msg').textContent='',ms)}
@@ -891,12 +892,18 @@ const go=d=>{let n=S.at+d;while(S.bars[n-1]&&!S.bars[n-1].ev.length)n+=d;if(S.ba
 $('pv').onclick=()=>go(-1);$('nx').onclick=()=>go(1);
 for(const i of['staff','up'])$(i).onchange=()=>{const o=store.get('x:'+S.docName,{staff:0,up:0}),n={staff:+$('staff').value,up:+$('up').value};store.set('x:'+S.docName,n);
   try{openXml()}catch(x){store.set('x:'+S.docName,o);openXml();say(x.message,3000)}};
+// ---- velocita' dal vivo: tutta la linea del tempo si allunga o si accorcia attorno al punto in cui sei
+function retime(){const R=run,v=+$('speed').value;if(!R){idle();return}
+  const k=R.speed/v,T=ctx.currentTime-R.t0;R.speed=v;if(k===1)return;
+  for(const s of R.slots){s.t*=k;s.q*=k;s.dur*=k}for(const n of R.notes){n.t*=k;n.d*=k}R.end*=k;R.t0=ctx.currentTime-T*k}
+const showBpm=n=>{const t=S.tempi.filter(t=>t.n<=n).pop();$('bpm').textContent=t?Math.round(t.bpm*$('speed').value/100)+' bpm':''};
+$('so').onclick=()=>{$('speed').value=100;save();retime();showBpm(S.now||S.at||1)};
 // ---- comandi
 function mode(){const v=$('input').value;$('valves').hidden=v!=='valves';if(v!=='mic')closeMic();if(v==='mic'&&$('guide').checked){$('guide').checked=false;say('Ho spento la tua parte: riaccendila solo con le cuffie',2500)}save();requestAnimationFrame(idle)}
 const IDS=['view','speed','skip','click','guide','la','lat','input'];
 function save(){store.set('o',Object.fromEntries(IDS.map(i=>[i,$(i).type==='checkbox'?$(i).checked:$(i).value])));$('so').textContent=$('speed').value+'%';$('lo').textContent=$('lat').value+' ms'}
 const o=store.get('o',{});for(const i of IDS)if(i in o)$(i).type==='checkbox'?$(i).checked=o[i]:$(i).value=o[i];
-for(const i of IDS)$(i).addEventListener('input',()=>{save();if(i==='speed'||i==='skip'||i==='view'){stop();idle()}});
+for(const i of IDS)$(i).addEventListener('input',()=>{save();if(i==='speed')return retime();if(i==='skip'||i==='view'){stop();idle()}});
 for(const i of['from','to'])$(i).onchange=()=>{stop();idle()};
 $('input').onchange=()=>{stop();mode();$('input').blur()};
 $('play').onclick=()=>{if(run){stop();idle()}else start()};
