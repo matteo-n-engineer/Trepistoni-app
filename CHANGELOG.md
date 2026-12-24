@@ -1,0 +1,35 @@
+# Versioni di Tre pistoni
+
+Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
+
+## 0.8.0 (2026-12-24)
+- Foto: prima di toccare la chiave controlla se è stampata davvero, quindi i cambi di chiave e di tonalità veri restano
+- Foto: nei fogli con la chiave solo in cima porta avanti anche l'armatura
+- Foto: i righi con la chiave incerta sono segnati tra i dubbi
+- Numero di versione e novità in Opzioni
+
+## 0.7.1 (2026-12-24)
+- Foto: letti i fogli con la chiave solo sul primo rigo
+- Foto: righi vicini non più scambiati per un pianoforte, ritornelli incompleti dedotti
+
+## 0.7.0 (2026-12-24)
+- Tocca una nota rossa e l'app spiega l'errore
+
+## 0.6.0 (2026-12-24)
+- Leggio per computer e tablet: righe da 8 battute che salgono, incise da capo
+- Pallini delle diteggiature al posto dei pistoni come vista iniziale
+
+## 0.5.0 (2026-12-24)
+- PDF scansionati, velocità regolabile mentre suoni, spartito a due blocchi
+
+## 0.4.0 (2026-12-24)
+- Fotografa: dalla foto alle note, tutto sul dispositivo
+
+## 0.3.0 (2026-12-24)
+- Controllo battuta per battuta ed esportazione MusicXML
+
+## 0.2.0 (2026-12-24)
+- Apre i file MusicXML
+
+## 0.1.0 (2026-12-24)
+- Prima versione: legge i PDF di Sibelius, muove i pistoni e dà il punteggio

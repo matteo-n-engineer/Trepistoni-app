@@ -1,7 +1,7 @@
 // Esegue homr (https://github.com/liebharc/homr, AGPL-3.0) senza modifiche al suo codice, dentro Pyodide.
 import {loadPyodide} from './py/pyodide.mjs';
 import * as ort from './ort/ort.wasm.min.mjs';
-const st={},B=new URL('./',import.meta.url).href,say=(k,v)=>postMessage({[k]:v}),of=self.fetch.bind(self);
+const VER=new URL(import.meta.url).search,st={},B=new URL('./',import.meta.url).href,say=(k,v)=>postMessage({[k]:v}),of=self.fetch.bind(self);
 let got=0,need=0,MAN,py,rigo=0,seg=0,nseg=0,last='',lite=false,H=[],WB;
 // tutto passa da qui: conta i byte e tiene una copia sul telefono per la volta dopo
 async function get(u){
@@ -35,8 +35,8 @@ async function prep(){const T1=performance.now();
   py=await loadPyodide({indexURL:B+'py/',stdout:log,stderr:log});
   await py.loadPackage(['numpy','opencv-python','pillow','typing-extensions'],{messageCallback(){}});
   py.unpackArchive(await get(B+'homr.zip'),'zip',{extractDir:py.runPython('import site;site.getsitepackages()[0]')});
-  py.FS.writeFile('/home/pyodide/ortshim.py',new Uint8Array(await get(B+'ortshim.py')));
-  py.FS.writeFile('/home/pyodide/ritocchi.py',new Uint8Array(await get(B+'ritocchi.py?2')));
+  py.FS.writeFile('/home/pyodide/ortshim.py',new Uint8Array(await get(B+'ortshim.py'+VER)));
+  py.FS.writeFile('/home/pyodide/ritocchi.py',new Uint8Array(await get(B+'ritocchi.py'+VER)));
   await py.runPythonAsync(`
 import sys,types
 sys.path.insert(0,'/home/pyodide')
@@ -67,11 +67,12 @@ ritocchi.installa(M, SP)
 _times = None
 def leggi(prima):
     global _times
-    if prima: _times = None; ritocchi.stato.update(chiave=None, campione=None)
+    if prima: _times = None; ritocchi.azzera()
+    ritocchi.pagina()
     c = M.ProcessingConfig(False, False, False, False, -1, False, False, False, False)
     f = M.process_image('/home/pyodide/foto.jpg', c, XmlGeneratorArguments(None, None, None), _times)
     _times = M.last_time_signatures(ET.parse(f).getroot())
-    return open(f).read()
+    return ritocchi.segna(open(f).read())
 `);st['avvio']=performance.now()-T1}
 onmessage=async e=>{let xml=null,err=null;const t=performance.now();for(const k in st)delete st[k];got=0;try{
   if(!py)await prep();rigo=seg=0;lite=!!e.data.lite;py.FS.writeFile('/home/pyodide/foto.jpg',new Uint8Array(e.data.foto));say('stage','Guardo la foto');

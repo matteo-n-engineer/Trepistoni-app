@@ -58,7 +58,7 @@ footer{display:flex;gap:8px;padding:8px 16px max(10px,env(safe-area-inset-bottom
 <footer><button id="play" class="go">Suona</button><select id="input" aria-label="Come giochi"><option value="none">Solo guarda</option><option value="valves">Pistoni</option><option value="mic">Microfono</option></select><button id="opt">Opzioni</button></footer>
 <style>
 dialog{background:var(--bg);color:var(--ink);border:0;border-radius:16px;width:min(560px,94vw);max-height:88vh;padding:20px;overflow:auto}
-dialog::backdrop{background:#1a0308cc}h2{font:400 26px/1.1 'Alfa Slab One',serif;margin:0 0 12px}
+#nov{margin-top:18px;color:var(--soft)}#nov summary{min-height:44px;display:list-item;line-height:44px;cursor:pointer}#nov b{color:var(--ink)}#nov ul{margin:4px 0 14px;padding-left:20px}dialog::backdrop{background:#1a0308cc}h2{font:400 26px/1.1 'Alfa Slab One',serif;margin:0 0 12px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0}.row input[type=number]{width:84px;text-align:center}.row select{max-width:210px}.row input[type=range]{flex:1;max-width:240px;padding:0;accent-color:var(--brass)}
 .row input[type=checkbox]{width:26px;min-height:26px;accent-color:var(--brass)}small{color:var(--soft);font-size:14px;display:block}
 #big{font:400 64px/1 'Alfa Slab One',serif;color:var(--brass)}.end{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
@@ -84,6 +84,7 @@ h3{margin:14px 0 2px;font-size:16px}
 <h3>Microfono</h3>
 <div class="row"><label for="la">La di riferimento</label><select id="la"><option>440</option><option selected>442</option></select></div>
 <div class="row"><label for="lat">Ritardo <output id="lo"></output></label><input id="lat" type="range" min="0" max="400" step="10" value="90"></div>
+<details id="nov"><summary></summary></details>
 <div class="end"><button class="go" data-close>Fatto</button></div></dialog>
 <style>
 #fth{display:flex;gap:10px;overflow-x:auto;padding:4px 0}#fth div{flex:none;width:110px;display:grid;gap:6px}#fth img{width:110px;height:140px;object-fit:cover;border-radius:10px;background:var(--deep)}#fth button{min-height:36px;font-size:14px}
@@ -228,6 +229,9 @@ root.readPage=async function(page,OPS){
   return{G:G.filter(g=>g.c&&g.c.trim()),P};
 };
 })(typeof window!=='undefined'?window:globalThis);
+</script>
+<script>// generato da build.mjs
+window.VERSIONI=[{"n":"0.8.0","d":"2026-12-24","c":["Foto: prima di toccare la chiave controlla se è stampata davvero, quindi i cambi di chiave e di tonalità veri restano","Foto: nei fogli con la chiave solo in cima porta avanti anche l'armatura","Foto: i righi con la chiave incerta sono segnati tra i dubbi","Numero di versione e novità in Opzioni"]},{"n":"0.7.1","d":"2026-12-24","c":["Foto: letti i fogli con la chiave solo sul primo rigo","Foto: righi vicini non più scambiati per un pianoforte, ritornelli incompleti dedotti"]},{"n":"0.7.0","d":"2026-12-24","c":["Tocca una nota rossa e l'app spiega l'errore"]},{"n":"0.6.0","d":"2026-12-24","c":["Leggio per computer e tablet: righe da 8 battute che salgono, incise da capo","Pallini delle diteggiature al posto dei pistoni come vista iniziale"]},{"n":"0.5.0","d":"2026-12-24","c":["PDF scansionati, velocità regolabile mentre suoni, spartito a due blocchi"]},{"n":"0.4.0","d":"2026-12-24","c":["Fotografa: dalla foto alle note, tutto sul dispositivo"]},{"n":"0.3.0","d":"2026-12-24","c":["Controllo battuta per battuta ed esportazione MusicXML"]},{"n":"0.2.0","d":"2026-12-24","c":["Apre i file MusicXML"]},{"n":"0.1.0","d":"2026-12-24","c":["Prima versione: legge i PDF di Sibelius, muove i pistoni e dà il punteggio"]}];
 </script>
 <script>// Dai glifi di una parte esportata da Sibelius ricava battute, note, durate, tempi, ritornelli.
 (function(root){
@@ -413,6 +417,7 @@ const deduci=bars=>{
   bars.forEach(b=>{if(!b.ded&&barrette(b)&&b.ev[0].midi===71)b.ded='forse'});
   let s0=0;bars.forEach((b,i)=>{if(b.repStart)s0=i;if(!b.repEnd)return;let s=s0;
     if(!bars[s].repStart&&bars.slice(s,i+1).every(x=>!x.repStart)){let j=i;while(j>s&&!(bars[j-1].dbl&&bars[j].volta===undefined))j--;if(j>s){s=j;bars[j].repStart=true;bars[j].ded='rit'}}
+    if(bars[i+1]?.volta===1&&!bars.slice(s,i+1).some(x=>x.volta===1)){bars[i+1].volta=2;bars[i+1].ded='rit'} // dopo il ritornello il finale e' il secondo
     if(bars[i+1]?.volta===2&&!bars.slice(s,i+1).some(x=>x.volta===1)){let e=i+1;while(e<bars.length-1&&!bars[e].dbl&&!bars[e].repEnd)e++;const k=i-(e-i)+1;if(k>s&&e-i<=4){bars[k].volta=1;bars[k].ded='rit'}}
     s0=i+1})};
 root.staves=function(doc){ // righi disponibili, il primo e' quello di sopra
@@ -428,7 +433,7 @@ root.parseMusicXML=function(doc,opt={}){
   for(const m of part.querySelectorAll(':scope > measure')){
     const n=bars.length+1,b={pg:+m.getAttribute('data-foto')||0,page:0,x0:0,top:40,bot:20,sp:5,n,ev:[],rs:[]},voice={};let t=0,last=0,end=0,first=null;
     for(const e of m.children){
-      if(e.tagName==='print'){if(n>1&&(e.getAttribute('new-system')==='yes'||e.getAttribute('new-page')==='yes'))sys++}
+      if(e.tagName==='print'){if(n>1&&(e.getAttribute('new-system')==='yes'||e.getAttribute('new-page')==='yes'))sys++;if(e.getAttribute('data-dubbio'))b.ded='chiave'}
       else if(e.tagName==='attributes'){if(tx(e,'key fifths'))key=+tx(e,'key fifths')+(up?2:0);if(tx(e,'divisions'))div=+tx(e,'divisions');if(tx(e,'time beats'))sig=[+tx(e,'time beats').split('+').reduce((a,c)=>+a+ +c,0),+tx(e,'time beat-type')]}
       else if(e.tagName==='backup')t-=tx(e,'duration')/div;
       else if(e.tagName==='forward')t+=tx(e,'duration')/div;
@@ -1013,7 +1018,7 @@ function confirmBar(){const s=S.bars.slice();R.undo.push(s.slice());let k=R.i;do
 function revDraw(){
   const b=cur(),its=toItems(b),e=its[R.sel],iss=issues(b),ok=S.bars.filter(x=>x.ok).length;
   $('rn2').textContent=`Battuta ${b.n}`;$('rp').textContent=`${ok}/${S.bars.length} controllate`;$('rbar').style.width=ok/S.bars.length*100+'%';
-  const m=iss.map(x=>x.k==='sum'?(x.x>0?`Avanza ${quanto(x.x)}: forse è una terzina, o manca una stanghetta.`:`Manca ${quanto(-x.x)}.`):x.k==='range'?'Una nota è fuori dall\'estensione della tromba.':x.k==='oct'?`Tutto questo rigo sembra letto un'ottava ${x.x>0?'sotto':'sopra'}.`:x.k==='ded'?({barre:'Qui vedo barrette ritmiche, non note: ho messo una pausa.',forse:'Quattro Si uguali: se sul foglio sono barrette ritmiche, trasformali in pausa.',simile:'Vedo il segno di battuta ripetuta: ho ricopiato quella prima.',rit:'Un segno del ritornello non si leggeva e l\'ho dedotto. Controllalo in Battuta, metro, ritornelli.'})[x.x]:x.k==='tq'?'Ci sono tre note sotto una sola trave: se sul foglio hanno un 3, è una terzina.':x.x==='valore'?'Traboccava: una semibreve qui era di sicuro una minima, l\'ho corretta. Controlla.':'Traboccava: ho trasformato le note in terzina. Controlla.');
+  const m=iss.map(x=>x.k==='sum'?(x.x>0?`Avanza ${quanto(x.x)}: forse è una terzina, o manca una stanghetta.`:`Manca ${quanto(-x.x)}.`):x.k==='range'?'Una nota è fuori dall\'estensione della tromba.':x.k==='oct'?`Tutto questo rigo sembra letto un'ottava ${x.x>0?'sotto':'sopra'}.`:x.k==='ded'?({barre:'Qui vedo barrette ritmiche, non note: ho messo una pausa.',chiave:'In questo rigo la chiave non era chiara: se le altezze non tornano, controlla tutto il rigo.',forse:'Quattro Si uguali: se sul foglio sono barrette ritmiche, trasformali in pausa.',simile:'Vedo il segno di battuta ripetuta: ho ricopiato quella prima.',rit:'Un segno del ritornello non si leggeva e l\'ho dedotto. Controllalo in Battuta, metro, ritornelli.'})[x.x]:x.k==='tq'?'Ci sono tre note sotto una sola trave: se sul foglio hanno un 3, è una terzina.':x.x==='valore'?'Traboccava: una semibreve qui era di sicuro una minima, l\'ho corretta. Controlla.':'Traboccava: ho trasformato le note in terzina. Controlla.');
   $('rm').textContent=m.join(' ')||(b.ok?'Controllata.':'Le durate tornano. Confronta le altezze.');$('rm').className=iss.some(x=>!soft(x))?'bad':'';
   $('ro').hidden=!b.oct;$('ro').textContent=`Porta il rigo un'ottava ${b.oct>0?'su':'giù'}`;$('ru').disabled=!R.undo.length;
   // foglio originale: ritaglio del PDF o della foto
@@ -1087,7 +1092,7 @@ async function fpick(e){const L=[...e.target.files];if(!F.pages.length){F.name='
   const k=Math.min(1,2600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close();
   const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));F.pages.push({bl,url:URL.createObjectURL(bl),size:c.width+'×'+c.height});c.width=0}fshow()}
 function ferr(t,rep){$('ferr').hidden=false;$('fmsg').textContent=t;$('frep').textContent=rep||'';$('frep').hidden=$('fcopy').hidden=!rep}
-function fread(p,prima,lite,on){return new Promise((ok,no)=>{const w=F.w=F.w||new Worker('f/worker.mjs',{type:'module'});w.onerror=e=>{w.terminate();F.w=null;no(Error(e.message||'Il lettore si è fermato, forse per la memoria'))};
+function fread(p,prima,lite,on){return new Promise((ok,no)=>{const w=F.w=F.w||new Worker('f/worker.mjs?v='+VERSIONI[0].n,{type:'module'});w.onerror=e=>{w.terminate();F.w=null;no(Error(e.message||'Il lettore si è fermato, forse per la memoria'))};
   w.onmessage=({data:d})=>{on(d);if(d.fine){F.last=d.fine;if(d.fine.xml)ok(d.fine.xml);else{w.terminate();F.w=null;no(Error(d.fine.err||'Lettura non riuscita'))}}};p.bl.arrayBuffer().then(b=>w.postMessage({foto:b,prima,lite},[b]))})}
 function joinPages(X){const D=X.map(x=>new DOMParser().parseFromString(x.replace(/<!DOCTYPE[^>]*>/,''),'application/xml')),A=D[0],P=[...A.querySelectorAll('part')];
   D.forEach((d,g)=>{const q=[...d.querySelectorAll('part')];q.forEach((p,i)=>{const T=P[i]||P[0];if(g&&i>=P.length)return;[...p.querySelectorAll(':scope > measure')].forEach((m,j)=>{m.setAttribute('data-foto',g);if(g){if(!j&&!m.querySelector('print')){const r=A.createElement('print');r.setAttribute('new-page','yes');m.prepend(r)}T.append(A.importNode(m,true))}})})});
@@ -1190,6 +1195,8 @@ const ro=new ResizeObserver(()=>{setWide();idle()});ro.observe($('stage'));ro.ob
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();closeMic()}});
 save();$('valves').hidden=$('input').value!=='valves';setScore(demo(),[],'demo');document.fonts?.ready.then(idle);
 kept().then(k=>{if(k){S.quiet=true;openFile(k.buf,k.name).then(photoBack).catch(()=>{}).finally(()=>S.quiet=false)}});
+$('nov').firstElementChild.textContent=`Versione ${VERSIONI[0].n}: novità`;
+for(const v of VERSIONI){const b=document.createElement('b'),u=document.createElement('ul');b.textContent=`${v.n}, ${v.d.split('-').reverse().join('/')}`;u.append(...v.c.map(t=>Object.assign(document.createElement('li'),{textContent:t})));$('nov').append(b,u)}
 window.__tp={S,rosse:()=>document.body.classList.contains('wide')?LG.err.map(e=>['c3',e.x,e.y]):['c1','c2'].flatMap(i=>($(i)._err||[]).map(e=>[i,e.x,e.y])),build,get run(){return run}};
 }
 </script>
