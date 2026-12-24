@@ -2,6 +2,10 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.11.0 (2026-12-24)
+- Severità in Opzioni: Prova, Concerto, Maestro e Maestro Angelo, che vuole tutto perfetto
+- Il giallo segnala anche note giuste ma attaccate fuori tempo, stonate o troppo corte. Vale 50 punti
+
 ## 0.10.0 (2026-12-24)
 - Note gialle: altezza o posizione giuste ma fuori tempo, oppure crescenti e calanti. Valgono metà
 - Cappelletto e punto di staccato: la nota corta è giudicata sulla parte da tenere davvero
