@@ -2,6 +2,10 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.17.0 (2026-12-25)
+- Dalle foto legge anche i salti: D.C., D.S., Fine, Coda, "3x" e i simboli di Segno e Coda. Ognuno resta segnato da controllare
+- Avvisa se vede Segno, Coda o Fine ma nessun D.C. o D.S.
+
 ## 0.16.0 (2026-12-24)
 - Salti: D.C., D.S., Segno, Coda e Fine si leggono dai PDF e dai MusicXML, si mettono a mano, si suonano e si esportano
 - Ritornelli da ripetere più di due volte, anche con i finali "1.-3." e "4."
