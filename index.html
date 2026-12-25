@@ -19,10 +19,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,.btn:focus-within{
 header{display:flex;align-items:center;gap:10px;padding:8px 16px}
 h1{font:400 22px/1 'Alfa Slab One',serif;margin:0;white-space:nowrap}
 #file{flex:1;color:var(--soft);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:600px){header{flex-wrap:wrap;gap:6px 8px}h1{font-size:20px;flex:1}#file{order:9;flex:0 0 100%}header button,header .btn{padding:0 11px;font-size:15px}}
+@media(max-width:600px){header{flex-wrap:wrap;gap:6px 8px}h1{font-size:20px;flex:1}#file{order:9;flex:1 1 50%}#rac{order:10}header button,header .btn{padding:0 11px;font-size:15px}}
 .btn{display:inline-flex;align-items:center;position:relative;white-space:nowrap}.btn input{position:absolute;inset:0;opacity:0;width:100%}
 </style>
-<header><h1>Tre pistoni</h1><span id="file">Esercizio di prova: scala di Do</span><button id="fot" class="go">Fotografa</button><label class="btn">Apri parte<input id="pdf" type="file"></label></header>
+<header><h1>Tre pistoni</h1><span id="file">Esercizio di prova: scala di Do</span><button id="rac">Spartiti</button><button id="fot" class="go">Fotografa</button><label class="btn">Apri parte<input id="pdf" type="file"></label></header>
 <style>
 #leg{display:none}
 #sheet{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:0 16px}
@@ -102,6 +102,12 @@ h3{margin:14px 0 2px;font-size:16px}
 <section id="ferr" hidden><p id="fmsg"></p><pre id="frep"></pre><button id="fcopy">Copia resoconto</button> <button data-segnala>Segnala</button></section>
 <div class="end"><button id="fgo" class="go" hidden></button><button id="fcl">Chiudi</button></div>
 <small style="margin-top:14px">La prima volta scarica circa 200 MB. Tieni aperta la pagina durante la lettura.<br>Uses homr (<a href="https://github.com/liebharc/homr">github.com/liebharc/homr</a>), licensed under AGPL-3.0. Sigle degli accordi lette con PP-OCRv6 (PaddleOCR, Apache-2.0). homr model weights by the homr contributors, CC BY-SA 4.0; un modello è stato compresso a 8 bit.</small></dialog>
+<style>#ep{font-weight:700}#dRac .wh{margin-bottom:12px}#ral{display:flex;flex-direction:column;gap:8px}.rsp{display:grid;grid-template-columns:minmax(0,1fr) auto;background:#6d1d2c;border-radius:12px;border:2px solid transparent}.rsp.ora{border-color:var(--brass)}.rsp button{background:none}
+.rap{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 0 10px 14px}.rap span{flex:1}.rap b{display:block;font-size:18px;line-height:1.25;overflow-wrap:anywhere}.rap small{font-weight:500;line-height:1.35}.rap strong{font:400 28px/1 'Alfa Slab One',serif;color:var(--brass)}.ralt{width:48px;padding:0;font-size:22px}
+.rmod{grid-column:1/3;display:flex;flex-wrap:wrap;gap:8px;padding:4px 12px 12px}.rmod input{flex:1 1 180px;background:var(--deep)}.rmod button,.rsp .rmod button{background:var(--bg)}#rae:not(:empty){color:var(--brass);margin-bottom:10px}#raf{margin-top:14px}</style>
+<dialog id="dRac" aria-labelledby="rah"><div class="wh"><h2 id="rah">I tuoi spartiti</h2><button data-close aria-label="Chiudi">✕</button></div><small id="rae" aria-live="polite"></small>
+<p id="rav">Qui restano gli spartiti che apri, ognuno con il suo ultimo voto. Per ora non c'è niente: apri una parte o fotografala.</p><div id="ral"></div><small id="raf">Restano solo su questo dispositivo: se cancelli i dati del browser spariscono anche loro.</small></dialog>
+<dialog id="dDop" aria-labelledby="duh"><h2 id="duh">Questo nome c'è già</h2><p id="dut"></p><small id="dus"></small><div class="end"><button class="go" id="dub">È un altro brano</button><button id="dun">È la versione nuova</button><button id="dua">Annulla</button></div></dialog>
 <dialog id="dIn"><h2 id="it"></h2><p id="is"></p><div class="end"><button class="go" id="ia">Controlla battuta per battuta</button><button id="ib"></button><button data-close>Suona subito</button></div></dialog>
 <style>
 #dRev{width:min(980px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;margin:auto;border-radius:0;padding:12px 16px max(12px,env(safe-area-inset-bottom))}#dRev[open]{display:flex;flex-direction:column;gap:8px}
@@ -148,7 +154,7 @@ h3{margin:14px 0 2px;font-size:16px}
 #gb b{visibility:hidden}#gb .fisso b,#gb button:hover b,#gb button:focus b{visibility:visible}#gb i{width:22px;background:var(--brass);border-radius:4px 4px 0 0}#gb span{width:100%;border-top:1px solid #fff3dc55;color:var(--soft);line-height:1.5}#gb small{font-weight:500;font-size:12px}
 </style>
 <dialog id="dGiri"><h2 id="gt"></h2><div id="gn"></div><p id="gs"></p><div id="gb" role="group" aria-label="Risultato giro per giro"></div><small id="gv">Sotto ogni giro, la velocità.</small><div id="gr"></div><div class="end"><button class="go" id="ga">Ancora</button><button data-close>Basta così</button></div></dialog>
-<dialog id="dEnd"><h2 id="et"></h2><div id="big"></div><p id="es"></p><p id="ew">Le note restano colorate sullo spartito: rosse le sbagliate, gialle quelle fuori tempo, stonate o troppo corte. Toccane una e ti dico perché.</p><div id="bad"></div><div class="end"><button class="go" id="again">Rifai</button><button data-close>Chiudi</button><button data-segnala>Voto strano? Segnala</button></div></dialog>
+<dialog id="dEnd"><h2 id="et"></h2><div id="big"></div><p id="es"></p><p id="ep" hidden></p><p id="ew">Le note restano colorate sullo spartito: rosse le sbagliate, gialle quelle fuori tempo, stonate o troppo corte. Toccane una e ti dico perché.</p><div id="bad"></div><div class="end"><button class="go" id="again">Rifai</button><button data-close>Chiudi</button><button data-segnala>Voto strano? Segnala</button></div></dialog>
 <style>#dSeg input[type=checkbox]{flex:none}#dSeg select{width:210px;flex:none}#sge{color:var(--brass);margin-top:4px}#dSeg textarea{width:100%;min-height:96px;padding:10px 12px;border:0;border-radius:10px;background:var(--deep);color:var(--ink);font:500 16px/1.4 Barlow,system-ui,sans-serif;resize:vertical}#dSeg textarea:focus-visible{outline:3px solid var(--brass)}#dSeg label[for=sgc]{display:block;font-weight:700;margin-bottom:6px}#sgk{min-height:44px;line-height:44px;cursor:pointer;font-weight:700}#sgp{margin:0;max-height:34vh;overflow:auto;background:var(--deep);border-radius:10px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}#sgm{min-height:1.4em;margin-top:10px}</style>
 <dialog id="dSeg" aria-labelledby="sgh"><h2 id="sgh">Segnala un problema</h2><div class="row"><label for="sgy">Che problema è?</label><select id="sgy"><option value="">Scegli</option><option value="perso">Errore non rilevato</option><option value="falso">Errore che non c'era</option><option value="letto">Spartito letto male</option><option value="altro">Altro</option></select></div>
 <div id="sgw" hidden><div class="row"><label for="sgb">In quale battuta?</label><select id="sgb"></select></div><div class="row"><label for="sgn">Quale nota?</label><select id="sgn"></select></div></div>
@@ -299,7 +305,7 @@ root.disegnaDita=function(g,x,y,f,r,col='#2b0710'){
 })(typeof window!=='undefined'?window:globalThis);
 </script>
 <script>// generato da build.mjs
-window.VERSIONI=[{"n":"0.19.0","d":"2026-12-25","c":["Quando fermi un loop vedi quanto sei migliorato, giro per giro, e che cosa resta da sistemare"]},{"n":"0.18.1","d":"2026-12-25","c":["Chi swinga su un brano impostato dritto non riceve più \"Passaggio in ritardo\": il riepilogo dice che swingi più o meno di quanto scelto in Opzioni"]},{"n":"0.18.0","d":"2026-12-25","c":["Swing dritto, leggero o terzinato: vale per ascolto, scorrimento e punteggio, e si ricorda per ogni spartito","Base: accompagnamento suonato dalle sigle, oppure la registrazione dell'orchestra che si allinea da sola allo spartito","Punteggio a passaggi: se corri o rallenti lo dice una volta sola, e non confonde più note uguali vicine","Riepilogo passaggio per passaggio: dove corri, dove rallenti e quale nota anticipi, con una striscia grafica","Pistoni e microfono hanno criteri e severità separati","Segnala un problema: prepari un report, vedi cosa contiene e scegli a chi mandarlo","Corretti i ritornelli che si ripetevano senza fine quando il secondo finale è più corto del primo"]},{"n":"0.17.0","d":"2026-12-25","c":["Dalle foto legge anche i salti: D.C., D.S., Fine, Coda, \"3x\" e i simboli di Segno e Coda. Ognuno resta segnato da controllare","Avvisa se vede Segno, Coda o Fine ma nessun D.C. o D.S."]},{"n":"0.16.0","d":"2026-12-24","c":["Salti: D.C., D.S., Segno, Coda e Fine si leggono dai PDF e dai MusicXML, si mettono a mano, si suonano e si esportano","Ritornelli da ripetere più di due volte, anche con i finali \"1.-3.\" e \"4.\"","Dai PDF riconosce l'inizio del ritornello anche dopo il cambio di metro e la figura del metronomo (croma, semiminima)","Le pause lunghe si dividono dove cambia il metro o c'è un salto"]},{"n":"0.15.0","d":"2026-12-24","c":["Dalle foto legge i segni di ripetizione: battuta, due battute e barre del movimento, e ricopia la musica","Le barre sotto le sigle degli accordi diventano pause: lì si accompagna a piacere","Nel MusicXML esportato ogni alterazione è scritta una volta sola per battuta"]},{"n":"0.14.1","d":"2026-12-24","c":["Metronomo in 6/8, 9/8 e 12/8: conta a semiminime col punto, con le crome leggere quando il tempo è lento","In quei tempi anche i bpm si leggono e si scrivono in semiminime col punto","Accento al posto giusto nelle battute in levare"]},{"n":"0.14.0","d":"2026-12-24","c":["Sax soprano, contralto, tenore e baritono: diteggiature sotto le note, microfono e consigli adattati","Tolti i pistoni animati e le note che scendono: resta lo spartito","Export MusicXML con lo strumento scelto","Corretta l'apertura di un file subito dopo aver ricaricato la pagina"]},{"n":"0.13.0","d":"2026-12-24","c":["Accordi: sigle lette dalle foto e dai file MusicXML, disegnate sopra il rigo ed esportate","Accordi modificabili battuta per battuta nel controllo dello spartito"]},{"n":"0.12.1","d":"2026-12-24","c":["Taratura: sente anche i suoni deboli, dice perché non funziona e fa scegliere il microfono","La cancellazione dell'eco del browser ora è spenta per forza"]},{"n":"0.12.0","d":"2026-12-24","c":["Taratura del microfono: il telefono misura da solo rumore e ritardo, poi controlla l'accordatura","Severità: si parte da Prova, nuovo livello intermedio Prova generale","La di riferimento da 436 a 448"]},{"n":"0.11.0","d":"2026-12-24","c":["Severità in Opzioni: Prova, Concerto, Maestro e Maestro Angelo, che vuole tutto perfetto","Il giallo segnala anche note giuste ma attaccate fuori tempo, stonate o troppo corte. Vale 50 punti"]},{"n":"0.10.0","d":"2026-12-24","c":["Note gialle: altezza o posizione giuste ma fuori tempo, oppure crescenti e calanti. Valgono metà","Cappelletto e punto di staccato: la nota corta è giudicata sulla parte da tenere davvero","Corretti colori e spiegazioni quando si cambia velocità mentre si suona"]},{"n":"0.9.0","d":"2026-12-24","c":["Controllo battute: puoi cambiare chiave o tonalità da una battuta in poi, anche se sul foglio il cambio non è stampato"]},{"n":"0.8.0","d":"2026-12-24","c":["Foto: prima di toccare la chiave controlla se è stampata davvero, quindi i cambi di chiave e di tonalità veri restano","Foto: nei fogli con la chiave solo in cima porta avanti anche l'armatura","Foto: i righi con la chiave incerta sono segnati tra i dubbi","Numero di versione e novità in Opzioni"]},{"n":"0.7.1","d":"2026-12-24","c":["Foto: letti i fogli con la chiave solo sul primo rigo","Foto: righi vicini non più scambiati per un pianoforte, ritornelli incompleti dedotti"]},{"n":"0.7.0","d":"2026-12-24","c":["Tocca una nota rossa e l'app spiega l'errore"]},{"n":"0.6.0","d":"2026-12-24","c":["Leggio per computer e tablet: righe da 8 battute che salgono, incise da capo","Pallini delle diteggiature al posto dei pistoni come vista iniziale"]},{"n":"0.5.0","d":"2026-12-24","c":["PDF scansionati, velocità regolabile mentre suoni, spartito a due blocchi"]},{"n":"0.4.0","d":"2026-12-24","c":["Fotografa: dalla foto alle note, tutto sul dispositivo"]},{"n":"0.3.0","d":"2026-12-24","c":["Controllo battuta per battuta ed esportazione MusicXML"]},{"n":"0.2.0","d":"2026-12-24","c":["Apre i file MusicXML"]},{"n":"0.1.0","d":"2026-12-24","c":["Prima versione: legge i PDF di Sibelius, muove i pistoni e dà il punteggio"]}];
+window.VERSIONI=[{"n":"0.20.0","d":"2026-12-25","c":["Spartiti: la raccolta di tutto quello che hai aperto, ognuno con l'ultimo voto e il confronto con la volta prima. Due file con lo stesso nome non si mescolano più"]},{"n":"0.19.0","d":"2026-12-25","c":["Quando fermi un loop vedi quanto sei migliorato, giro per giro, e che cosa resta da sistemare"]},{"n":"0.18.1","d":"2026-12-25","c":["Chi swinga su un brano impostato dritto non riceve più \"Passaggio in ritardo\": il riepilogo dice che swingi più o meno di quanto scelto in Opzioni"]},{"n":"0.18.0","d":"2026-12-25","c":["Swing dritto, leggero o terzinato: vale per ascolto, scorrimento e punteggio, e si ricorda per ogni spartito","Base: accompagnamento suonato dalle sigle, oppure la registrazione dell'orchestra che si allinea da sola allo spartito","Punteggio a passaggi: se corri o rallenti lo dice una volta sola, e non confonde più note uguali vicine","Riepilogo passaggio per passaggio: dove corri, dove rallenti e quale nota anticipi, con una striscia grafica","Pistoni e microfono hanno criteri e severità separati","Segnala un problema: prepari un report, vedi cosa contiene e scegli a chi mandarlo","Corretti i ritornelli che si ripetevano senza fine quando il secondo finale è più corto del primo"]},{"n":"0.17.0","d":"2026-12-25","c":["Dalle foto legge anche i salti: D.C., D.S., Fine, Coda, \"3x\" e i simboli di Segno e Coda. Ognuno resta segnato da controllare","Avvisa se vede Segno, Coda o Fine ma nessun D.C. o D.S."]},{"n":"0.16.0","d":"2026-12-24","c":["Salti: D.C., D.S., Segno, Coda e Fine si leggono dai PDF e dai MusicXML, si mettono a mano, si suonano e si esportano","Ritornelli da ripetere più di due volte, anche con i finali \"1.-3.\" e \"4.\"","Dai PDF riconosce l'inizio del ritornello anche dopo il cambio di metro e la figura del metronomo (croma, semiminima)","Le pause lunghe si dividono dove cambia il metro o c'è un salto"]},{"n":"0.15.0","d":"2026-12-24","c":["Dalle foto legge i segni di ripetizione: battuta, due battute e barre del movimento, e ricopia la musica","Le barre sotto le sigle degli accordi diventano pause: lì si accompagna a piacere","Nel MusicXML esportato ogni alterazione è scritta una volta sola per battuta"]},{"n":"0.14.1","d":"2026-12-24","c":["Metronomo in 6/8, 9/8 e 12/8: conta a semiminime col punto, con le crome leggere quando il tempo è lento","In quei tempi anche i bpm si leggono e si scrivono in semiminime col punto","Accento al posto giusto nelle battute in levare"]},{"n":"0.14.0","d":"2026-12-24","c":["Sax soprano, contralto, tenore e baritono: diteggiature sotto le note, microfono e consigli adattati","Tolti i pistoni animati e le note che scendono: resta lo spartito","Export MusicXML con lo strumento scelto","Corretta l'apertura di un file subito dopo aver ricaricato la pagina"]},{"n":"0.13.0","d":"2026-12-24","c":["Accordi: sigle lette dalle foto e dai file MusicXML, disegnate sopra il rigo ed esportate","Accordi modificabili battuta per battuta nel controllo dello spartito"]},{"n":"0.12.1","d":"2026-12-24","c":["Taratura: sente anche i suoni deboli, dice perché non funziona e fa scegliere il microfono","La cancellazione dell'eco del browser ora è spenta per forza"]},{"n":"0.12.0","d":"2026-12-24","c":["Taratura del microfono: il telefono misura da solo rumore e ritardo, poi controlla l'accordatura","Severità: si parte da Prova, nuovo livello intermedio Prova generale","La di riferimento da 436 a 448"]},{"n":"0.11.0","d":"2026-12-24","c":["Severità in Opzioni: Prova, Concerto, Maestro e Maestro Angelo, che vuole tutto perfetto","Il giallo segnala anche note giuste ma attaccate fuori tempo, stonate o troppo corte. Vale 50 punti"]},{"n":"0.10.0","d":"2026-12-24","c":["Note gialle: altezza o posizione giuste ma fuori tempo, oppure crescenti e calanti. Valgono metà","Cappelletto e punto di staccato: la nota corta è giudicata sulla parte da tenere davvero","Corretti colori e spiegazioni quando si cambia velocità mentre si suona"]},{"n":"0.9.0","d":"2026-12-24","c":["Controllo battute: puoi cambiare chiave o tonalità da una battuta in poi, anche se sul foglio il cambio non è stampato"]},{"n":"0.8.0","d":"2026-12-24","c":["Foto: prima di toccare la chiave controlla se è stampata davvero, quindi i cambi di chiave e di tonalità veri restano","Foto: nei fogli con la chiave solo in cima porta avanti anche l'armatura","Foto: i righi con la chiave incerta sono segnati tra i dubbi","Numero di versione e novità in Opzioni"]},{"n":"0.7.1","d":"2026-12-24","c":["Foto: letti i fogli con la chiave solo sul primo rigo","Foto: righi vicini non più scambiati per un pianoforte, ritornelli incompleti dedotti"]},{"n":"0.7.0","d":"2026-12-24","c":["Tocca una nota rossa e l'app spiega l'errore"]},{"n":"0.6.0","d":"2026-12-24","c":["Leggio per computer e tablet: righe da 8 battute che salgono, incise da capo","Pallini delle diteggiature al posto dei pistoni come vista iniziale"]},{"n":"0.5.0","d":"2026-12-24","c":["PDF scansionati, velocità regolabile mentre suoni, spartito a due blocchi"]},{"n":"0.4.0","d":"2026-12-24","c":["Fotografa: dalla foto alle note, tutto sul dispositivo"]},{"n":"0.3.0","d":"2026-12-24","c":["Controllo battuta per battuta ed esportazione MusicXML"]},{"n":"0.2.0","d":"2026-12-24","c":["Apre i file MusicXML"]},{"n":"0.1.0","d":"2026-12-24","c":["Prima versione: legge i PDF di Sibelius, muove i pistoni e dà il punteggio"]}];
 </script>
 <script>// Ritornelli, finali e salti (D.C., D.S., Segno, Coda, Fine): da come sono scritti a come si suonano.
 // Nelle battute: repStart, repEnd, per (quante volte in tutto), volta (inizia il finale n),
@@ -771,7 +777,7 @@ root.toMusicXML=function(bars,title,tempi){
 </script>
 <style>
 body #sheet{flex:1;min-height:0;grid-template-rows:minmax(0,1fr) minmax(0,1fr);padding-bottom:4px}body #sheet .card{height:auto}
-@media(max-height:500px) and (min-width:620px){body:not(.wide){grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto}body:not(.wide) #sheet{grid-area:1/1/2/4!important}body:not(.wide) footer{grid-area:2/1!important}body:not(.wide) #vel{grid-area:2/2!important}body:not(.wide) #hud{grid-area:2/3!important}}
+@media(max-height:500px) and (min-width:620px){body:not(.wide){grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto}body:not(.wide) #sheet{grid-area:1/1/2/4!important}body:not(.wide) footer{grid-area:2/1!important}body:not(.wide) #vel{grid-area:2/2!important}body:not(.wide) #hud{grid-area:2/3!important}body:not(.wide) h1{display:none}}
 body.wide{display:grid;grid-template-columns:auto minmax(240px,1fr) minmax(0,1.5fr);grid-template-rows:auto minmax(0,1fr) auto auto}
 .wide header{grid-area:1/1/2/3}.wide #hud{grid-area:1/3;align-self:center;padding:8px 16px 8px 0;justify-content:flex-end}.wide #heard{margin-left:0}body.wide #sheet{grid-area:2/1/3/4;display:block;padding:0}.wide #sheet .card{display:none}body.wide #sheet #leg{display:block;height:100%;border:0;border-radius:0}
 .wide #valves{grid-area:3/1/4/4}.wide footer{grid-area:4/1;padding:10px 0 10px 16px}.wide #vel{grid-area:4/2;padding:0 16px}.wide #marks{grid-area:4/3;padding:0 16px 0 0;align-items:center}.wide #input{width:170px}
@@ -1340,6 +1346,30 @@ root.confrontaGiri=(G,notes)=>{if(G.length<2)return null;
   return{da,a,tit,txt,righe,top,k}};
 })(typeof window==='undefined'?globalThis:window);
 </script>
+<script>// La raccolta degli spartiti: nomi, impronte e punteggi. Qui solo i conti, archivio e schermata stanno in app/75-raccolta.js.
+// Un punto: {d: quando (ms), p: voto in %, v: velocita' in %, m: 'mic' o 'valves', s: severita', a, b: battute suonate, n: battute del brano}
+(function(root){
+// riconosce lo stesso file anche se ha cambiato nome (cyrb53 piu' la lunghezza): non serve che sia segreta
+root.impronta=buf=>{const u=new Uint8Array(buf);let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<u.length;i++){a=Math.imul(a^u[i],2654435761);b=Math.imul(b^u[i],1597334677)}
+  a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return u.length.toString(36)+'-'+(4294967296*(2097151&b)+(a>>>0)).toString(36)};
+root.titoloFile=n=>n.replace(/\.(pdf|musicxml|xml|mxl)$/i,'').replace(/_/g,' ');
+// 'Marcia.pdf' gia' preso: 'Marcia (2).pdf'
+root.nomeLibero=(n,preso)=>{const[,t,e]=n.match(/^(.*?)(\.[^.]*)?$/s);let k=2;while(preso(`${t} (${k})${e||''}`))k++;return`${t} (${k})${e||''}`};
+const intero=x=>x.a===1&&x.b===x.n,giorno=d=>{const g=new Date(d);return Date.UTC(g.getFullYear(),g.getMonth(),g.getDate())/864e5};
+root.quandoFu=(d,ora)=>{const k=giorno(ora)-giorno(d);return k<=0?'oggi':k===1?'ieri':k<7?`${k} giorni fa`:'il '+new Date(d).toLocaleDateString('it',{day:'numeric',month:'numeric',year:'numeric'})};
+// brano intero e passaggi si potano a parte: cento giri su una battuta non cancellano i voti del brano
+root.aggiungiPunto=(L,x)=>{const T=[...L,x],pota=(f,k)=>T.filter(f).slice(-k),tieni=new Set([...pota(intero,60),...pota(y=>!intero(y),40)]);return T.filter(y=>tieni.has(y))};
+// con chi confrontare x: stesse battute, stesso modo di suonare, stessa severita'. Meglio l'ultimo di un altro giorno, se no quello subito prima.
+// segno dice se e' andata meglio o peggio, 0 se la velocita' diversa non permette di dirlo
+root.confrontaPunto=(L,x)=>{const C=L.filter(y=>y!==x&&y.d<x.d&&y.m===x.m&&y.s===x.s&&y.a===x.a&&y.b===x.b&&y.n===x.n),y=C.filter(y=>giorno(y.d)<giorno(x.d)).pop()||C.pop();
+  return y?{...y,segno:x.p>y.p&&x.v>=y.v?1:x.p<y.p&&x.v<=y.v?-1:0}:null};
+// quello che si vede nella raccolta: l'ultimo voto del brano intero e, se e' piu' recente, l'ultimo passaggio
+root.riassumiPunti=(L=[])=>{const u=L.filter(intero).pop()||null,q=L.filter(y=>!intero(y)).pop()||null;return{ultimo:u,prima:u&&confrontaPunto(L,u),passaggio:q&&(!u||q.d>u.d)?q:null}};
+const con={mic:'microfono',valves:'pistoni'},freccia=c=>c.segno>0?'▲ ':c.segno<0?'▼ ':'';
+root.raccontaPunto=(x,ora)=>`${quandoFu(x.d,ora)}, ${con[x.m]||x.m}, ${LIVELLI[x.s]?.n||x.s}, velocità ${x.v}%`;
+root.raccontaConfronto=(c,x)=>{const ug=giorno(c.d)===giorno(x.d),q=ug?'prima':quandoFu(c.d,x.d)==='ieri'?'il giorno prima':quandoFu(c.d,x.d).replace(' fa',' prima');return`${freccia(c)}${q} ${c.p}%${c.v!==x.v?` a velocità ${c.v}%`:''}`};
+})(typeof window==='undefined'?globalThis:window);
+</script>
 <script>{
 const $=i=>document.getElementById(i),CDN='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 const S={bars:[],order:[],pages:[],tempi:[],name:'demo'};
@@ -1404,7 +1434,7 @@ function refresh(){
   r.bars.forEach(b=>{if(b.bpm)S.tempi.push({n:b.n,bpm:last=b.bpm,sure:true,mark:b.mark});else if(b.word)S.tempi.push({n:b.n,bpm:last=Math.round(last*1.15/5)*5,word:b.word.replace(/([a-zù])([A-Zm]osso)/,'$1 $2'),mark:b.mark})});
   if(!S.tempi.length||S.tempi[0].n>1)S.tempi.unshift({n:1,bpm:90});
   $('swing').value=store.get('sw:'+name,'dritto');const sv=store.get('t:'+name,{});S.tempi.forEach(t=>{if(sv[t.n])t.bpm=sv[t.n]});
-  $('file').textContent=name==='demo'?'Esercizio di prova: scala di Do':name.replace(/\.(pdf|musicxml|xml|mxl)$/i,'').replace(/_/g,' ');
+  $('file').textContent=name==='demo'?'Esercizio di prova: scala di Do':racTitolo(name);
   $('from').max=$('to').max=r.bars.length;range(1,r.bars.length);
   const mk=r.bars.filter(b=>b.mark);
   $('marks').replaceChildren(...[{l:'Tutto',a:1,b:r.bars.length},...mk.map((m,i)=>({l:m.mark,a:m.n,b:mk[i+1]?mk[i+1].n-1:r.bars.length}))].map((o,i)=>{const b=document.createElement('button');b.textContent=o.l;if(!i)b.className='on';b.onclick=()=>{range(o.a,o.b);for(const x of $('marks').children)x.classList.toggle('on',x===b);stop();idle()};return b}));
@@ -1529,10 +1559,10 @@ function finish(R){
   if(R.mode==='mic'){const o=R.notes.filter(n=>(n.res||n.dif)&&n.on!==null&&!n.corsa).map(n=>n.on*1000).sort((a,b)=>a-b),m=o[o.length>>1];
     if(o.length>=8&&Math.abs(m)>35){const d=document.createElement('div');d.className='row';const s=document.createElement('span');s.textContent=`Attacchi in media ${m>0?'in ritardo':'in anticipo'} di ${Math.round(Math.abs(m))} ms`+(TAR.data&&TAR.modo==='eco'?'. Il microfono è tarato, quindi dovresti essere tu.':': tu o il microfono?');const b=document.createElement('button');b.textContent=TAR.data&&TAR.modo==='eco'?'Ritara':'È il microfono';b.onclick=()=>{if(b.textContent==='Ritara'){$('dEnd').close();return taratura()}$('lat').value=+$('lat').value+m;save();b.disabled=true;b.textContent='Corretto'};d.append(s,b);$('bad').append(d)}}
   const ro=R.notes.filter(n=>!n.res);$('ew').hidden=!ro.length;if(ro.length){S.at=(ro.find(n=>w[0]&&n.b===+w[0][0])||ro[0]).b;idle()}
-  $('dEnd').showModal();for(const z of $('bad').querySelectorAll('.striscia'))tracciaPassaggio(z,z._p,R)}
+  racFine(R,p);$('dEnd').showModal();for(const z of $('bad').querySelectorAll('.striscia'))tracciaPassaggio(z,z._p,R)}
 // ---- giri in loop: si contano finche' il loop va avanti da solo, e quando lo fermi si vede com'e' andata
 const SERIE={G:[],notes:[]};
-function fineGiro(R){if(R.mode==='none'||!R.notes.length)return;const g=riassumiGiro(R,peso);if(!g.muto){SERIE.G.push(g);SERIE.notes=R.notes}}
+function fineGiro(R){if(R.mode==='none'||!R.notes.length)return;const g=riassumiGiro(R,peso);if(!g.muto){SERIE.G.push(g);racPunto(R,g.pct);SERIE.notes=R.notes}}
 const giroPrima=()=>{const G=SERIE.G,u=G[G.length-1];return u?`prima ${u.pct}%`:''};
 function mostraGiri(){const G=SERIE.G,c=confrontaGiri(G,SERIE.notes);if(!c)return;
   $('gt').textContent=c.tit;$('gn').textContent=c.da===c.a?c.a+'%':`${c.da}% → ${c.a}%`;$('gs').textContent=`${G.length} giri.${c.da===c.a?'':c.k>1?` Media dei primi ${c.k} e degli ultimi ${c.k}.`:' Il primo e l\'ultimo.'} ${c.txt}`;
@@ -1783,8 +1813,8 @@ $('fgo').onclick=async()=>{
       let x;try{x=await fread(pg[i],!i,false,on)}catch(e){if(F.run!==my)return;if(/No staffs|No noteheads/i.test(e.message))throw Error(`Nella pagina ${i+1} non trovo righi musicali: rifai la foto più da vicino e dall'alto.`);
         $('fst').textContent='Riprovo con meno memoria';x=await fread(pg[i],!i,true,on)}
       if(F.run!==my)return;X.push(x)}
-    F.w?.terminate();F.w=null;const xml=joinPages(X),d=new Date(),z=n=>String(n).padStart(2,'0'),name=F.name?F.name+' (da scansione).musicxml':`Foto ${z(d.getDate())}-${z(d.getMonth()+1)} ${z(d.getHours())}.${z(d.getMinutes())}.musicxml`,buf=new TextEncoder().encode(xml).buffer;
-    $('dFoto').close();try{for(const k of Object.keys(localStorage))if(k.startsWith('tp:b:'+name+':')||k.startsWith('tp:e:'+name+':')||k==='tp:b:'+name||k==='tp:e:'+name)localStorage.removeItem(k)}catch{}await openFile(buf,name);keep({name,buf});S.photos=null;for(let i=0;i<pg.length;i++){await setPhoto(pg[i].bl,i);keepPhoto(pg[i].bl,name,i)}pg.forEach(p=>URL.revokeObjectURL(p.url));F.pages=[]}
+    F.w?.terminate();F.w=null;const xml=joinPages(X),d=new Date(),z=n=>String(n).padStart(2,'0'),nome=F.name?F.name+' (da scansione).musicxml':`Foto ${z(d.getDate())}-${z(d.getMonth()+1)} ${z(d.getHours())}.${z(d.getMinutes())}.musicxml`,buf=new TextEncoder().encode(xml).buffer;
+    $('dFoto').close();const q=await racNome(nome,buf,true),name=q.name;if(q.nuova||!RAC.has(name))racSenzaCorrezioni(name);await openFile(buf,name);keep({name,buf});racMetti(name,buf);S.photos=null;for(let i=0;i<pg.length;i++){await setPhoto(pg[i].bl,i);keepPhoto(pg[i].bl,name,i)}pg.forEach(p=>URL.revokeObjectURL(p.url));F.pages=[]}
   catch(e){if(F.run===my){if(!$('dFoto').open)$('dFoto').showModal();const l=F.last||{};ferr(/^Nella|^In questo/.test(e.message)?e.message:'La lettura non è riuscita.',`${e.message}\nUltimo passo: ${$('fst').textContent}\n${Math.round((Date.now()-t0)/1000)} s, core ${core}, foto ${pg.map(p=>p.size).join(' ')}\n${Object.entries(l.tempi||{}).map(([k,v])=>k+' '+v).join(', ')}\n${navigator.userAgent}`)}}
   finally{clearInterval(iv);try{lock?.release()}catch{}if(F.run===my){F.busy=false;F.run=null;$('fprog').hidden=true;fshow()}}};
 $('fcl').onclick=()=>{if(F.busy){F.run=null;F.busy=false;F.w?.terminate();F.w=null;$('fprog').hidden=true;fshow()}else $('dFoto').close()};
@@ -1856,6 +1886,60 @@ const go=d=>{const c=S.cells?.[S.ci+d*(document.body.classList.contains('wide')?
 $('pv').onclick=()=>go(-1);$('nx').onclick=()=>go(1);
 for(const i of['staff','up'])$(i).onchange=()=>{const o=store.get('x:'+S.docName,{staff:0,up:0}),n={staff:+$('staff').value,up:+$('up').value};store.set('x:'+S.docName,n);
   try{openXml()}catch(x){store.set('x:'+S.docName,o);openXml();say(x.message,3000)}};
+// ---- raccolta degli spartiti, solo su questo dispositivo. Nello stesso archivio di sempre: 'sp:'+nome il file, 'info:'+nome titolo e punteggi
+const RAC=new Map(),RQ={err:'',apro:false,su:null};
+// f riceve l'archivio e lavora in una transazione sola; quello che ritorna e' una richiesta, se serve il risultato
+async function racDb(modo,f){const d=await idb();try{return await new Promise((r,j)=>{const t=d.transaction('f',modo),q=f(t.objectStore('f'));t.oncomplete=()=>r(q?.result);t.onerror=t.onabort=()=>j(t.error||Error('archivio'))})}finally{d.close()}}
+const racPronta=racDb('readonly',a=>a.getAll(IDBKeyRange.bound('info:','info:\uffff'))).then(L=>{for(const i of L)RAC.set(i.name,i)}).catch(()=>{});
+// legge, cambia e riscrive senza che un'altra scheda possa mettersi in mezzo
+async function racCambia(name,f,buf){let n;await racDb('readwrite',a=>{if(buf)a.put(buf,'sp:'+name);const q=a.get('info:'+name);q.onsuccess=()=>{n=f(q.result);if(n)a.put(n,'info:'+name)}});if(n)RAC.set(name,n)}
+const racTitolo=name=>RAC.get(name)?.tit||titoloFile(name);
+async function racMetti(name,buf){const h=impronta(buf),ora=Date.now();
+  try{await racCambia(name,i=>({pt:[],ad:ora,...i,name,h,ap:ora}),buf);RQ.err='';navigator.storage?.persist?.().catch(()=>{})}
+  catch(e){RQ.err=`Non sono riuscito a tenere «${racTitolo(name)}» nella raccolta`+(e?.name==='QuotaExceededError'?': lo spazio è finito. Togli qualche spartito che non usi.':'.');say(RQ.err,5000)}}
+// impostazioni e correzioni salvate con questo nome
+const racChiavi=(name,quali=['b','e','t','x','sw','ba'])=>{try{return Object.keys(localStorage).filter(k=>quali.some(q=>k==='tp:'+q+':'+name||/^[be]$/.test(q)&&k.startsWith('tp:'+q+':'+name+':')))}catch{return[]}};
+// toglie le correzioni fatte a mano, e ritorna come rimetterle
+function racSenzaCorrezioni(name){const V=racChiavi(name,['b','e']).map(k=>[k,localStorage.getItem(k)]);for(const[k]of V)localStorage.removeItem(k);return()=>{for(const[k,v]of V)localStorage.setItem(k,v)}}
+// con che nome si apre un file nuovo: null se ci si ripensa. sempre: non si puo' annullare (una foto appena letta non si butta)
+async function racNome(nome,buf,sempre){await racPronta;const h=impronta(buf),i=RAC.get(nome);
+  if(i?.h===h)return{name:nome};
+  if(!i){const u=[...RAC.values()].find(x=>x.h===h);return{name:u&&!racChiavi(nome).length?u.name:nome}}
+  const cor=racChiavi(nome,['b','e']).length;$('dut').textContent=`Hai già «${racTitolo(nome)}», ma questo file è diverso.`;$('dus').textContent='La versione nuova prende il posto della vecchia e tiene punteggi, tempi e base.'+(cor?' Le correzioni che avevi fatto a mano invece si perdono.':'');$('dua').hidden=!!sempre;
+  const D=$('dDop');D.returnValue='';D.showModal();await new Promise(r=>D.addEventListener('close',r,{once:true}));
+  return D.returnValue==='nuova'?{name:nome,nuova:true}:D.returnValue==='altro'||sempre?{name:nomeLibero(nome,n=>RAC.has(n)||racChiavi(n).length>0)}:null}
+for(const[i,v]of[['dun','nuova'],['dub','altro'],['dua','']])$(i).onclick=()=>$('dDop').close(v);
+// un file scelto dal dispositivo
+async function racFile(buf,nome){const q=await racNome(nome,buf);if(!q)return;const rimetti=q.nuova?racSenzaCorrezioni(q.name):()=>{};
+  try{if(await openFile(buf,q.name)===false)return rimetti()}catch(e){rimetti();throw e}
+  keep({name:q.name,buf});photoBack();await racMetti(q.name,buf);$('file').textContent=S.name==='demo'?$('file').textContent:racTitolo(S.name)}
+// uno gia' in raccolta
+async function racApri(name){if(RQ.apro)return;RQ.apro=true;$('dRac').close();stop();scelto=true;
+  try{await avvio;const buf=await racDb('readonly',a=>a.get('sp:'+name));if(!buf)throw Error('Questo spartito non si trova più sul dispositivo: aprilo di nuovo dal file.');
+    S.quiet=true;await openFile(buf,name);keep({name,buf});photoBack();await racCambia(name,i=>i&&{...i,ap:Date.now()})}
+  catch(x){say(x.message||'Spartito non leggibile',6000)}finally{S.quiet=false;RQ.apro=false}}
+async function racTogli(name){try{
+    await racDb('readwrite',a=>{for(const k of['info:','sp:','base:','foto:'])a.delete(k+name);a.delete(IDBKeyRange.bound('foto:'+name+':','foto:'+name+':\uffff'));const q=a.get('last');q.onsuccess=()=>{if(q.result?.name===name)a.delete('last')}});
+    RAC.delete(name);for(const k of racChiavi(name))localStorage.removeItem(k);RQ.err='';if(S.name===name){S.doc=S.photos=null;setScore(demo(),[],'demo')}}
+  catch{RQ.err='Non sono riuscito a toglierlo. Riprova.'}racLista()}
+// ---- punteggi: li chiamano finish e fineGiro
+function racPunto(R,p){const i=RAC.get(S.name);if(!i)return null;const x={d:Date.now(),p,v:R.speed,m:R.mode,s:Object.keys(LIVELLI).find(k=>LIVELLI[k]===R.L),a:+$('from').value,b:+$('to').value,n:S.bars.length},c=confrontaPunto(i.pt||[],x);
+  i.pt=aggiungiPunto(i.pt||[],x);racCambia(S.name,q=>q&&{...q,pt:aggiungiPunto(q.pt||[],x)}).catch(()=>{});return c&&{c,x}}
+const racMaiu=t=>t.replace(/^(▲ |▼ )?(\p{L})/u,(m,a,b)=>(a||'')+b.toUpperCase());
+function racFine(R,p){const q=riassumiGiro(R,peso).muto?null:racPunto(R,p);$('ep').hidden=!q;if(q){const t=raccontaConfronto(q.c,q.x);$('ep').textContent=racMaiu(`${t}, ora ${p}%${q.c.v!==q.x.v?` a velocità ${q.x.v}%`:''}.`)}}
+// ---- schermata
+function racLista(){const ora=Date.now(),mk=(t,p,...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e},L=[...RAC.values()].sort((a,b)=>b.ap-a.ap);
+  $('rae').textContent=RQ.err;$('rav').hidden=!!L.length;
+  $('ral').replaceChildren(...L.map(i=>{const{ultimo:u,prima:c,passaggio:q}=riassumiPunti(i.pt),t=racTitolo(i.name),su=RQ.su===i.name;
+    const r=[u?raccontaPunto(u,ora):q?'Mai suonato tutto intero':'Ancora nessun voto'];if(c)r.push(raccontaConfronto(c,u));if(q)r.push(`Battut${q.a===q.b?'a '+q.a:`e ${q.a}-${q.b}`}: ${q.p}%, ${raccontaPunto(q,ora)}`);
+    const ap=mk('button',{className:'rap',onclick:()=>racApri(i.name)},mk('span',{},mk('b',{textContent:t}),...r.map(x=>mk('small',{textContent:racMaiu(x)}))),mk('strong',{textContent:u?u.p+'%':'–'}));
+    const al=mk('button',{className:'ralt',textContent:'⋯',onclick:()=>{RQ.su=su?null:i.name;racLista();[...$('ral').querySelectorAll('.ralt')][L.indexOf(i)]?.focus()}});al.setAttribute('aria-label',`Rinomina o togli ${t}`);al.setAttribute('aria-expanded',su);
+    const d=mk('div',{className:'rsp'+(S.name===i.name?' ora':'')},ap,al);
+    if(su){const nm=mk('input',{type:'text',value:t,maxLength:80,autocomplete:'off'}),tg=mk('button',{textContent:'Togli dalla raccolta'});let certo=0;nm.setAttribute('aria-label','Nome');
+      nm.onkeydown=e=>{if(e.key==='Enter')nm.blur()};nm.onchange=async()=>{const v=nm.value.trim();try{await racCambia(i.name,x=>x&&{...x,tit:v||undefined})}catch{RQ.err='Non sono riuscito a cambiare il nome.'}if(S.name===i.name)$('file').textContent=racTitolo(i.name);racLista()};
+      tg.onclick=()=>{if(!certo){certo=1;tg.textContent='Via anche voti e correzioni. Confermi?';return}RQ.su=null;racTogli(i.name)};d.append(mk('div',{className:'rmod'},nm,tg))}
+    return d}))}
+$('rac').onclick=async()=>{stop();idle();RQ.su=null;await racPronta;racLista();$('dRac').showModal()};
 // ---- velocita' dal vivo: tutta la linea del tempo si allunga o si accorcia attorno al punto in cui sei
 function retime(){const R=run,v=+$('speed').value;if(!R){idle();return}
   const k=R.speed/v,T=ctx.currentTime-R.t0;R.speed=v;if(k===1)return;
@@ -1880,7 +1964,7 @@ $('play').onclick=()=>{if(run){stop();idle();mostraGiri()}else start()};
 $('opt').onclick=()=>{stop();idle();$('dOpt').showModal()};$('again').onclick=()=>{$('dEnd').close();start()};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 let avvio=null,scelto=false;
-$('pdf').onchange=async e=>{const f=e.target.files[0];if(!f)return;scelto=true;await avvio;try{const b=await f.arrayBuffer();if(await openFile(b,f.name)!==false){keep({name:f.name,buf:b});photoBack()}}catch(x){say(x.message||'File non leggibile',7000)}e.target.value=''};
+$('pdf').onchange=async e=>{const f=e.target.files[0];if(!f)return;scelto=true;await avvio;try{await racFile(await f.arrayBuffer(),f.name)}catch(x){say(x.message||'File non leggibile',7000)}e.target.value=''};
 const press=(v,on)=>{on?held.add(v):held.delete(v);document.querySelector(`#valves [data-v="${v}"]`).classList.toggle('on',on)};
 document.querySelectorAll('#valves button').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(b.dataset.v,true)};b.onpointerup=b.onpointercancel=()=>press(b.dataset.v,false);b.oncontextmenu=e=>e.preventDefault()});
 // tasti: J K L restano validi come alternativa finche' non si personalizza
@@ -1904,7 +1988,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();clo
 BASE.avvia({$,S,store,idb,say,stop,idle,ctx:()=>ctx=ctx||new(window.AudioContext||window.webkitAudioContext)()});
 strumento();save();$('valves').hidden=$('input').value!=='valves';setScore(demo(),[],'demo');document.fonts?.ready.then(idle);
 // l'ultimo file si riapre da solo, ma se intanto ne scegli uno tu aspetta il suo turno o si salta
-avvio=kept().then(k=>{if(k&&!scelto){S.quiet=true;return openFile(k.buf,k.name).then(photoBack).catch(()=>{}).finally(()=>S.quiet=false)}}).catch(()=>{});
+// chi usava gia' l'app lo trova anche nella raccolta
+avvio=racPronta.then(kept).then(k=>{if(k&&!scelto){S.quiet=true;return openFile(k.buf,k.name).then(()=>{photoBack();if(!RAC.has(k.name))return racMetti(k.name,k.buf)}).catch(()=>{}).finally(()=>S.quiet=false)}}).catch(()=>{});
 function sevd(){const L=LIVELLI[$('sev').value],v=$('input').value;$('sd').textContent=({valves:'Per i pistoni. ',mic:'Per il microfono. '}[v]||'')+(GIUDICI[v]||GIUDICI.mic).limiti(L)+(L.zero?' Il giallo vale zero':'')}
 if(GIUDICI[$('input').value])$('sev').value=store.get('sev:'+$('input').value,$('sev').value);sevd();
 $('nov').firstElementChild.textContent=`Versione ${VERSIONI[0].n}: novità`;

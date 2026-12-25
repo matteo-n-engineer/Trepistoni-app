@@ -2,6 +2,9 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.20.0 (2026-12-25)
+- Spartiti: la raccolta di tutto quello che hai aperto, ognuno con l'ultimo voto e il confronto con la volta prima. Due file con lo stesso nome non si mescolano più
+
 ## 0.19.0 (2026-12-25)
 - Quando fermi un loop vedi quanto sei migliorato, giro per giro, e che cosa resta da sistemare
 
