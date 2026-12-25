@@ -2,6 +2,15 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.18.0 (2026-12-25)
+- Swing dritto, leggero o terzinato: vale per ascolto, scorrimento e punteggio, e si ricorda per ogni spartito
+- Base: accompagnamento suonato dalle sigle, oppure la registrazione dell'orchestra che si allinea da sola allo spartito
+- Punteggio a passaggi: se corri o rallenti lo dice una volta sola, e non confonde più note uguali vicine
+- Riepilogo passaggio per passaggio: dove corri, dove rallenti e quale nota anticipi, con una striscia grafica
+- Pistoni e microfono hanno criteri e severità separati
+- Segnala un problema: prepari un report, vedi cosa contiene e scegli a chi mandarlo
+- Corretti i ritornelli che si ripetevano senza fine quando il secondo finale è più corto del primo
+
 ## 0.17.0 (2026-12-25)
 - Dalle foto legge anche i salti: D.C., D.S., Fine, Coda, "3x" e i simboli di Segno e Coda. Ognuno resta segnato da controllare
 - Avvisa se vede Segno, Coda o Fine ma nessun D.C. o D.S.
