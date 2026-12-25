@@ -2,6 +2,9 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.19.0 (2026-12-25)
+- Quando fermi un loop vedi quanto sei migliorato, giro per giro, e che cosa resta da sistemare
+
 ## 0.18.1 (2026-12-25)
 - Chi swinga su un brano impostato dritto non riceve più "Passaggio in ritardo": il riepilogo dice che swingi più o meno di quanto scelto in Opzioni
 
