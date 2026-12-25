@@ -108,7 +108,7 @@ def stampata(k):
     a, b, s, g, ink = k['gr'][0]; x = (a - k['x0']) / u; w = (b - a) / u; s = (s - k['y0']) / u; g = (g - k['y0']) / u; ink /= u * u
     if x > 2: return ''
     if k['spessa'] and w < 2.2: return ''
-    if g - s >= 5.6 and s < -.5 and g > 4.5 and 1.7 <= w: return 'G'      # sporge sopra e sotto
+    if g - s >= 5.6 and s < -.5 and g > 4.5 and 1.7 <= w <= 4.6: return 'G'      # sporge sopra e sotto; piu' larga e' un gruppo di note
     if 2 <= w <= 3.4 and -.6 <= s <= .7 and 2.2 <= g <= 3.5 and ink >= 1.6: return 'F'  # solo la meta' di sopra
     if 2.1 <= w <= 3.2 and 3.5 <= g - s <= 4.8 and ink >= 4: return 'C'   # alta un rigo, tanto inchiostro
     if w < 1.75 or w > 3.4 and g - s <= 5.4 and x < 1.9 and ink < 2.1 * w: return ''  # nota sola, o note unite da una travatura
@@ -124,20 +124,32 @@ def ritaglia(im, k, armatura):
     u = k['u']; a, e = k['gr'][0][:2]
     if e - a > 3.6 * u:  # attaccata al simbolo dopo (scrittura a mano): taglio dove c'e' meno inchiostro
         col = k['c'][int(k['y0'] - 2 * u):int(k['y0'] + 6 * u), a + int(2 * u):a + int(3.6 * u)].sum(axis=0)
-        return im[:, k['x0']:a + int(2 * u) + int(col.argmin())].copy(), (k['y0'], k['y0'] + 4 * u)
+        return im[:, min(k['x0'], a):a + int(2 * u) + int(col.argmin())].copy(), (k['y0'], k['y0'] + 4 * u)
     if armatura:
         dopo = [t for t in k['gr'] if t[0] >= e - 1]
         if dopo and dopo[0][0] < e + 1.6 * u: e = max(e, int(dopo[0][0] + (.86 * abs(armatura) - .1) * u))
         pieno = k['c'][int(k['y0'] - 2 * u):int(k['y0'] + 6 * u)].any(axis=0)
         while e < len(pieno) - 1 and pieno[e]: e += 1
-    return im[:, k['x0']:e + max(2, int(.35 * u))].copy(), (k['y0'], k['y0'] + 4 * u)
+    return im[:, min(k['x0'], a):e + max(2, int(.35 * u))].copy(), (k['y0'], k['y0'] + 4 * u)
+
+def grandi(k): return [t for t in k['gr'] if t[3] - t[2] > .7 * k['u']]  # senza i resti di riga
+
+def comincia(k, ref):
+    """Un'armatura parte sempre dal fa diesis o dal si bemolle: il primo segno e' all'altezza giusta?"""
+    u = k['u']; a, b = grandi(k)[0][:2]; m = centro(ref); mezzo = k['y0'] + 2 * u
+    r = np.where(k['c'][int(max(0, k['y0'] - 2.6 * u)):int(k['y0'] + 6.6 * u), a:min(b, a + int(.75 * u))].any(axis=1))[0]
+    if not len(r): return False
+    s, g = (r[0] + int(max(0, k['y0'] - 2.6 * u)) - mezzo) / u, (r[-1] + int(max(0, k['y0'] - 2.6 * u)) - mezzo) / u
+    fa, si = (-((nota - m + 2) % 7 - 2) / 2 for nota in (3, 6))  # il gradino tra il secondo spazio in basso e la riga in cima
+    # diesis e bequadri stanno a cavallo della riga, il bemolle ha la pancia sulla riga e il gambo sopra
+    return g - s > 2.1 and min(abs((s + g) / 2 - fa), abs((s + g) / 2 - si)) < .45 or 1.7 < g - s < 3.4 and abs(g - .6 - si) < .45
 
 def accidenti(k):
     """In testa ci sono diesis o bemolli staccati da ogni nota? Allora e' un'armatura nuova, stampata senza chiave."""
-    u = k['u']; n = 0; q = k['gr']; fine = 0
+    u = k['u']; n = 0; q = grandi(k); fine = 0
     for a, b, s, g, ink in q:
         w, h = (b - a) / u, (g - s) / u
-        if not (.45 <= w <= 7.5 and 1.7 <= h <= 5 and ink / u / u < 1.15 * w + .2) or n and a - fine > .8 * u: break
+        if not (.45 <= w <= 7.5 and 1.7 <= h <= 5 and ink / u / u < 1.5 * w + .4) or n and a - fine > .8 * u: break
         # una nota ha il gambo, alto almeno 3 spazi in una colonna sola
         pezzo = k['c'][int(s):int(g), a:b]
         if pezzo.size and pezzo.mean(axis=0).max() * h > 2.95: break
@@ -152,7 +164,7 @@ def incolla(im, k, campione):
     # la carta di una foto non e' bianca: stesso fondo a sinistra e a destra
     p = np.clip(p.astype(np.float32) * (np.percentile(im[int(y0):int(y1)], 80) / max(1, np.percentile(p[int(y0):int(y1)], 80))), 0, 255).astype(im.dtype)
     # il segno di ritornello confonde la lettura: lo taglio via e lo rimetto io dopo
-    x0 = (k['gr'][0][1] + 1 if k['gr'] and k['gr'][0][1] - k['gr'][0][0] < 2.4 * k['u'] else k['x0']) if k['spessa'] else max(k['fine'], int(k['gr'][0][0] - k['u'])) if k['gr'] else k['fine']  # via il vuoto davanti
+    x0 = (k['gr'][0][1] + 1 if k['gr'] and k['gr'][0][1] - k['gr'][0][0] < 2.4 * k['u'] else k['x0']) if k['spessa'] else max(k['fine'], int(grandi(k)[0][0] - k['u'])) if grandi(k) else k['fine']  # via il vuoto davanti
     unito = np.concatenate([p, im[:, x0:]], axis=1)
     if unito.shape[1] < W: unito = np.concatenate([unito, np.full_like(im, 255)[:, :W - unito.shape[1]]], axis=1)
     z = W / unito.shape[1]
@@ -226,7 +238,15 @@ def installa(M, SP, pagina_sigle=None):
             r = leggi(staff_image=staff_image, staff=staff, config=config); c = prima(r, 'clef')
             if c and c != ref and not possibile(k, c): che = ''
         if che == '' and ref in stato['campioni']:  # manca: si rilegge con l'ultima valida davanti
-            nuova = accidenti(k); im, torna, va = incolla(staff_image, k, stato['campioni'][ref][1 if nuova else 0]); q = leggi(staff_image=im, staff=staff, config=config)
+            nuova = accidenti(k) and comincia(k, ref); im, torna, va = incolla(staff_image, k, stato['campioni'][ref][1 if nuova else 0]); q = leggi(staff_image=im, staff=staff, config=config)
+            if nuova and prima(q, 'keySignature') in (None, 'keySignature_0'):
+                t = grandi(k)[0]
+                if t[1] - t[0] > 1.6 * k['u']: stato['arm'] = 0; stato['campioni'][ref] = (stato['campioni'][ref][1],) * 2; print('Rigo', i + 1, 'armatura annullata')  # piu' bequadri in fila
+                else: nuova = False; im, torna, va = incolla(staff_image, k, stato['campioni'][ref][0]); q = leggi(staff_image=im, staff=staff, config=config)  # era l'alterazione della prima nota
+            elif not nuova and prima(q, 'keySignature') not in (None, 'keySignature_0', 'keySignature_' + str(stato['arm'])) and grandi(k) and grandi(k)[0][1] - grandi(k)[0][0] < 7.5 * k['u'] and comincia(k, ref):
+                # attaccata alla prima nota: vale se la vede uguale anche senza l'armatura vecchia davanti
+                im2, torna2, va2 = incolla(staff_image, k, stato['campioni'][ref][1]); q2 = leggi(staff_image=im2, staff=staff, config=config)
+                if prima(q2, 'clef') == ref and prima(q2, 'keySignature') == prima(q, 'keySignature'): nuova = True; im, torna, va, q = im2, torna2, va2, q2
             if prima(q, 'clef') == ref and any(map(suona, q)):
                 for s in q:
                     if s.coordinates is not None:
@@ -239,7 +259,7 @@ def installa(M, SP, pagina_sigle=None):
                 if not nuova and stato['arm'] and arm in (None, 'keySignature_0'): q = armatura(q, stato['arm']); arm = prima(q, 'keySignature')  # incollata, ma non vista
                 if nuova and arm not in (None, 'keySignature_0'):  # da qui in poi vale la nuova, chiave compresa
                     k2 = inchiostro(im, [va(float(y)) for y in staff.grid[0].y])
-                    if stampata(k2): stato['campioni'][ref] = (ritaglia(im, k2, int(arm.split('_')[1])), stato['campioni'][ref][1])
+                    if stampata(k2) or k2['gr'] and k2['gr'][0][1] - k2['gr'][0][0] < 3.6 * k2['u']: stato['campioni'][ref] = (ritaglia(im, k2, int(arm.split('_')[1])), stato['campioni'][ref][1])
                     stato['arm'] = int(arm.split('_')[1]); print('Rigo', i + 1, 'armatura nuova:', arm)
                 stato['righi'] += 1; stato['chiave'] = [s.rhythm for s in q if s.rhythm.startswith('clef')][-1]
                 print('Rigo', i + 1, 'senza chiave: riletto con', ref); return q
