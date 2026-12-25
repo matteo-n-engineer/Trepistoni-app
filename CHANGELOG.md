@@ -2,6 +2,9 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.18.1 (2026-12-25)
+- Chi swinga su un brano impostato dritto non riceve più "Passaggio in ritardo": il riepilogo dice che swingi più o meno di quanto scelto in Opzioni
+
 ## 0.18.0 (2026-12-25)
 - Swing dritto, leggero o terzinato: vale per ascolto, scorrimento e punteggio, e si ricorda per ogni spartito
 - Base: accompagnamento suonato dalle sigle, oppure la registrazione dell'orchestra che si allinea da sola allo spartito
