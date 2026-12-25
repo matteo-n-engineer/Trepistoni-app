@@ -68,6 +68,23 @@ def _stanga(bar, i):
 
 def _x(s): return None if s.coordinates is None else float(np.asarray(s.coordinates, dtype=float).reshape(-1)[0])
 
+def spesse(r, im, ys):
+    """Una stanghetta spessa in mezzo al rigo che il lettore ha saltato: di solito e' il ritornello che comincia dopo l'anacrusi."""
+    bar, _, u = segni(im, ys); muro = lambda s: 'barline' in s.rhythm or 'repeat' in s.rhythm
+    for i, p in enumerate(bar):
+        if not p[2]: continue
+        x = (p[0] + p[1]) / 2; T = [n for n, s in enumerate(r) if suona(s) and _x(s) is not None]
+        a = [n for n in T if _x(r[n]) < x - .5 * u]; z = [n for n in T if _x(r[n]) > x + .5 * u]
+        if not a or not z or a[-1] > z[0]: continue  # in testa, in coda, o posizioni che non tornano
+        if any(muro(s) for s in r[a[-1]:z[0]]): continue
+        vicini = r[a[-2] if len(a) > 1 else 0:z[1] if len(z) > 1 else len(r)]  # il lettore l'ha vista, ma una nota piu' in la'
+        if any('repeat' in s.rhythm or 'bold' in s.rhythm for s in vicini): continue
+        t = _stanga(bar, i)
+        if t == 'bolddoublebarline' and not any(muro(s) for s in r[:z[0]]) and any(s.rhythm.startswith('clef') for s in r[:a[0]]): t = 'repeatStart'
+        if 'repeat' not in t: continue  # senza puntini, a meta' foglio, puo' essere un gambo grosso
+        r.insert(a[-1] + 1, EncodedSymbol(t)); print('Stanghetta spessa ritrovata:', t)
+    return r
+
 def correggi(r, im, ys, tenuti):
     """Mette i segni trovati nella lista dei simboli del rigo. In tenuti finiscono (simbolo, tipo)."""
     bar, q, u = segni(im, ys)

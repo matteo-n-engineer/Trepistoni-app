@@ -2,6 +2,9 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.21.0 (2026-12-25)
+- L'anacrusi si riconosce da sola, da foto e da PDF, e si può accendere o spegnere a mano. Il titolo scritto sul rigo e i righi vuoti non diventano più battute
+
 ## 0.20.1 (2026-12-25)
 - Correggendo una nota di un semitono, il nome segue le alterazioni in chiave (Si♭ e non La♯ in Fa maggiore)
 
