@@ -9,11 +9,15 @@ QUAL = ['', 'm', '-', 'min', 'mi', '+', 'aug', 'o', 'o7', 'dim', 'dim7', 'ø', '
 RADICI = [r + a for r in 'ABCDEFG' for a in ('', 'b', '#')]
 UGUALI = {'-': '-−–—', 'b': 'b♭', '#': '#♯', 'o': 'oO°º0', 'ø': 'øØ∅', 'Δ': 'Δ△∆', '+': '+', '(': '((', ')': '))'}
 
+# a mano si somigliano: il 7 a uncino pare una T o una n, il bemolle un 6. Valgono, ma con una penalita' (logaritmo).
+SIMILI = {'7': 'TnNYZz1?', 'b': '6BhDL', '9': 'qgP', '5': 'SsE', '6': 'bG', '#': 'H4', '-': '~_', 'm': 'wMnu', '1': 'lI|', 'j': 'iyg', 'a': 'uo', 'E': 'F', 'G': '6Cb', 'A': '4', 'B': '8', 'D': 'OP', 'C': 'c(', 'Δ': 'A4D'}
+
 class Lettore:
     def __init__(self, sessione, caratteri):
         self.s = sessione; ix = dict(caratteri) if hasattr(caratteri, 'keys') else {c: i + 1 for i, c in reversed(list(enumerate(caratteri)))}  # 0 = vuoto
         usati = sorted({c for q in QUAL for c in q} | set('ABCDEFG#b/12.'))
         self.car = {c: [ix[x] for x in UGUALI.get(c, c) if x in ix] for c in usati}
+        self.sim = {c: [ix[x] for x in SIMILI.get(c, '') if x in ix] for c in usati}
         self.min = {c: [ix[x] for x in (c, c.lower()) if x in ix] for c in 'ABCDEFG'}
         self.tr = self._trie()
     def _trie(self):
@@ -41,9 +45,11 @@ class Lettore:
         x = np.pad(x, ((0, 0), (0, max(0, 160 - W))), constant_values=255).astype(np.float32) / 127.5 - 1
         y = self.s.run(None, {self.s.get_inputs()[0].name: np.repeat(x[None, None], 3, axis=1)})[0][0]
         return y[:max(2, int(math.ceil(y.shape[0] * min(1, (W + 8) / x.shape[1]))))]
-    def decifra(self, P, largo=14, solo_basso=False):
+    def decifra(self, P, largo=14, solo_basso=False, tratti=0):
         """CTC con la grammatica: torna la sigla migliore e quanto perde, per lettera, rispetto alla lettura libera."""
         L = np.log(np.maximum(P, 1e-9)); libera = float(L.max(axis=1).sum()); C = {c: L[:, i].max(axis=1) for c, i in self.car.items() if i}
+        for c, i in self.sim.items():
+            if i and c in C: C[c] = np.maximum(C[c], L[:, i].max(axis=1) - 2)
         if solo_basso: C.update({c: L[:, i].max(axis=1) for c, i in self.min.items()})
         F = {'': (0.0, -1e9, (self.bassi if solo_basso else self.tr, solo_basso))}; add = np.logaddexp
         for t in range(len(L)):
@@ -57,10 +63,10 @@ class Lettore:
                     if c not in C: continue
                     su(s + c, -1e9, (pb if s and s[-1] == c else add(pb, pn)) + C[c][t], st2)
             F = dict(sorted(N.items(), key=lambda k: -max(k[1][0], k[1][1]))[:largo])
-        fin = [(float(add(a, b)), s) for s, (a, b, st) in F.items() if s and '$' in st[0]]
+        fin = [(float(add(a, b)) - .4 * (len(s) + 1) * max(0, tratti - len(s)), s) for s, (a, b, st) in F.items() if s and '$' in st[0]]
         self.pari = False
         if not fin: return None, -99.0
-        fin.sort(reverse=True); v, s = fin[0]; pari = len(fin) > 1 and v - fin[1][0] < 2.3
+        fin.sort(reverse=True); v, s = fin[0]; pari = len(fin) > 1 and v - fin[1][0] < 1.2
         # il taglio della ø in foto sparisce: se la lettura libera ne vedeva traccia, vale come dubbio
         self.pari = pari; return s, (v - libera) / (len(s) + 1)
 
@@ -70,21 +76,42 @@ def fascia(im, xs, tops, u, sopra):
     al = int(sopra); Y = np.arange(al, dtype=np.float32)[:, None] - al + T[None]
     return cv2.remap(im, np.repeat(X[None], al, axis=0), Y, cv2.INTER_LINEAR, borderValue=255), x0
 
-def gruppi(b, u):
-    """Raggruppa le macchie vicine in possibili sigle: riquadri x0, x1, y0, y1."""
+def macchie(b, u):
+    """Le macchie che possono essere lettere: riquadri x0, x1, y0, y1, da sinistra."""
     H, W = b.shape; n, lab, st, _ = cv2.connectedComponentsWithStats(b.astype(np.uint8), connectivity=8); q = []
-    for x, y, w, h, a in st[1:]:
+    for i, (x, y, w, h, a) in enumerate(st[1:], 1):
         if a < .05 * u * u or w > 5 * u or h > 4.2 * u: continue
         if y + h >= H - 1 or y <= 1: continue  # note che spuntano dal rigo, gambi e teste del rigo di sopra
         if w > 1.5 * u and .3 * u < h < 1.3 * u and a < .38 * w * h: continue  # legature
-        q.append([x, x + w, y, y + h])
-    q.sort(); g = []
+        q.append([x, x + w, y, y + h, i])
+    bordo = [i for i, (x, y, w, h, a) in enumerate(st) if i and (y + h >= H - 1 or y <= 1)]
+    return sorted(q), lab, bordo
+
+def arioso(p, k, a, s, m, u, passo, largo=1.0):
+    """La stessa sigla con le lettere distanziate: un 7 appiccicato al bemolle cosi' si vede."""
+    k = sorted(k); g = []
+    for c in k:  # quello che sta uno sopra l'altro resta insieme
+        if g and c[0] < g[-1][1] - .3 * min(c[1] - c[0], g[-1][1] - g[-1][0]): g[-1] = riq([g[-1], c])
+        else: g.append(list(c[:4]))
+    fondo = int(np.percentile(p, 90)); H = p.shape[0]; v = np.full((H, m), fondo, np.uint8); pz = [v]
+    for c in g:
+        q = np.full((H, c[1] - c[0] + 2), fondo, np.uint8); y0, y1 = max(0, c[2] - s + m - 1), min(H, c[3] - s + m + 1); x0 = max(0, c[0] - a + m - 1)
+        z = p[y0:y1, x0:x0 + q.shape[1]]; hh = y1 - y0
+        if hh > .3 * H: y0 += int(max(0, 1.6 * ((H - hh) / 2 - y0)))  # un 7 scritto da esponente torna in riga
+        q[y0:y0 + hh, :z.shape[1]] = z; pz += [q, np.full((H, max(1, int(passo * u))), fondo, np.uint8)]
+    o = np.hstack(pz + [v]); return o if largo == 1 else cv2.resize(o, None, fx=largo, fy=1)
+
+def riq(g): return [min(c[0] for c in g), max(c[1] for c in g), min(c[2] for c in g), max(c[3] for c in g)]
+
+def gruppi(q, u, largo=1.6):
+    """Macchie vicine, larghe di manica: a mano le lettere di una sigla stanno anche lontane. Poi `scegli` taglia."""
+    g = []
     for c in q:
         for k in g:
-            if c[0] - k[1] < .62 * u and c[2] < k[3] + .45 * u and c[3] > k[2] - .45 * u:
-                k[0] = min(k[0], c[0]); k[1] = max(k[1], c[1]); k[2] = min(k[2], c[2]); k[3] = max(k[3], c[3]); break
-        else: g.append(list(c))
-    return [k for k in g if .9 * u <= k[3] - k[2] <= 5.2 * u and .5 * u <= k[1] - k[0] <= 9 * u]
+            r = riq(k)
+            if c[0] - r[1] < largo * u and c[2] < r[3] + .45 * u and c[3] > r[2] - .45 * u: k.append(c); break
+        else: g.append([c])
+    return g
 
 def buco(p):
     """Una A ha un buco in mezzo, un cappelletto ^ no."""
@@ -115,17 +142,43 @@ def leggi_fascia(L, im, xs, tops, u, sopra, eco=None):
     f, x0 = fascia(im, xs, tops, u, sopra); f = np.clip(f, 0, 255).astype(np.uint8)
     b = cv2.adaptiveThreshold(f, 1, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, int(4 * u) | 1, 18); out = []
     m = int(.28 * u); P = cv2.copyMakeBorder(f, m, m, m, m, cv2.BORDER_REPLICATE)
-    for a, z, s, g in sorted(gruppi(b, u)):
-        p = P[s:g + 2 * m, a:z + 2 * m]; t, c = L.decifra(L.prob(p)); pari = L.pari
-        if t == 'A' and not buco(p): t, c = None, -99.0
-        if g - s > 2.1 * u and (c < -.4 or len(t or '') < 3):  # troppo alta per una sigla cosi' corta: forse c'e' il basso sotto
-            due = spezza(p, u); t, c = None, -99.0
-            if due:
-                (t1, c1), (t2, c2) = L.decifra(L.prob(due[0])), L.decifra(L.prob(due[1]), solo_basso=True)
-                if t1 and t2: t, c = t1 + '/' + t2, min(c1, c2)
+    def pulito(k, a, z, s, g):
+        """Il ritaglio senza le macchie degli altri: gambi, righe del pentagramma, sigle accanto."""
+        p = P[s:g + 2 * m, a:z + 2 * m].copy(); l = lab[s:g + 2 * m, a:z + 2 * m]; mie = np.isin(l, [e[4] for e in k]); K = np.ones((3, 3), np.uint8)
+        via = cv2.dilate((np.isin(l, bordo) & ~mie).astype(np.uint8), K, iterations=2) & ~cv2.dilate(mie.astype(np.uint8), K) & 1
+        if via.any(): p[via > 0] = int(np.percentile(p, 90))
+        return p
+    def leggi(k):
+        a, z, s, g = riq(k); t, c, pari = None, -99.0, False
+        if .9 * u <= g - s <= 5.2 * u and .5 * u <= z - a <= 11 * u:
+            p = pulito(k, a, z, s, g); n = sum(e[3] - e[2] > .5 * u or e[1] - e[0] > .35 * u for e in k)  # almeno tante lettere quante macchie
+            t, c = L.decifra(L.prob(p), tratti=n); pari = L.pari
+            if c < -.1 and len(k) > 1 and not (t and '/' in t):
+                for passo, largo in ((.2, 1.2), (.35, 1.4)):
+                    t2, c2 = L.decifra(L.prob(arioso(p, k, a, s, m, u, passo, largo)), tratti=n)
+                    if c2 > c + .05: t, c, pari = t2, c2, L.pari
+            if t == 'A' and not buco(p): t, c = None, -99.0
+            if g - s > 2.1 * u and (c < -.4 or len(t or '') < 3):  # troppo alta per una sigla cosi' corta: forse c'e' il basso sotto
+                due = spezza(p, u)
+                if due:
+                    (t1, c1), (t2, c2) = L.decifra(L.prob(due[0])), L.decifra(L.prob(due[1]), solo_basso=True)
+                    if t1 and t2 and min(c1, c2) > (c if t and c > -.8 else -.8): t, c = t1 + '/' + t2, min(c1, c2)
         if eco: eco(a + x0, z + x0, s, g, t, c, P[s:g + 2 * m, a:z + 2 * m])
-        if t and c > -.8: out.append(dict(x=a + x0, x1=z + x0, y=s, h=(g - s) / u, t=t, c=c, d=pari or c < -.25 or 'o7' in t))  # il taglio della ø in foto sparisce: °7 va sempre confermato
-    return out
+        return [dict(x=a + x0, x1=z + x0, y=s, h=(g - s) / u, t=t, c=c, d=pari or c < -.25 or 'o7' in t)] if t and c > -.8 else []  # il taglio della ø in foto sparisce: °7 va sempre confermato
+    def scegli(k):
+        """Tutto insieme se si legge bene, se no si taglia nel vuoto piu' largo e si tiene la lettura migliore."""
+        t = leggi(k)
+        if t and t[0]['c'] > -.35 or len(k) < 2: return t
+        k = sorted(k); fine = np.maximum.accumulate([c[1] for c in k]); v = [k[i + 1][0] - fine[i] for i in range(len(k) - 1)]; i = int(np.argmax(v))
+        if v[i] < .1 * u: return t
+        d = scegli(k[:i + 1]) + scegli(k[i + 1:]); ink = sum(e[1] - e[0] for e in k)
+        def tot(q):  # l'inchiostro lasciato fuori costa: se no "D" letta benissimo batterebbe "D7" letta bene
+            preso = sum(e[1] - e[0] for e in k if any(s['x'] <= e[0] + x0 and e[1] + x0 <= s['x1'] for s in q))
+            return sum((s['x1'] - s['x']) * (s['c'] + .8) for s in q) - .4 * (ink - preso)
+        return t if t and tot(t) >= tot(d) else d
+    q, lab, bordo = macchie(b, u); lab = np.pad(lab, m)
+    for k in gruppi(q, u): out += scegli(k)
+    return sorted(out, key=lambda s: s['x'])
 
 def pagina_con_sigle(q):
     """Lettere di prova e macchie non fanno una pagina di accordi: ne servono almeno tre, su radici diverse."""
@@ -151,9 +204,13 @@ class Pagina:
     def leggi(self, L):
         tutte = []; ord_ = sorted(self.righe, key=lambda r: np.median(r['su']))
         for r in self.righe:
-            j = ord_.index(r); u = r['u']; alto = 7.5 * u
+            j = ord_.index(r); u = r['u']; alto = 9 * u
             if j: p = ord_[j - 1]; alto = min(alto, float(np.min(np.array(r['su']) - np.interp(r['x'], p['x'], p['giu']))) - 1.2 * u)
             r['sigle'] = leggi_fascia(L, self.im, r['x'], r['su'], u, alto) if alto > 1.5 * u else []; tutte += r['sigle']
+        if len(tutte) >= 6:  # una lettera sola molto piu' piccola delle altre sigle e' un 3 di terzina o una macchia
+            alta = float(np.median([k['h'] for k in tutte]))
+            for r in self.righe: r['sigle'] = [k for k in r['sigle'] if len(k['t']) > 1 or k['h'] > .62 * alta]
+            tutte = [k for r in self.righe for k in r['sigle']]
         if not pagina_con_sigle(tutte):
             for r in self.righe: r['sigle'] = []
         return sum(len(r['sigle']) for r in self.righe)

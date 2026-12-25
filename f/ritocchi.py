@@ -4,8 +4,10 @@
 #   se manca incollo l'ultima valida con la sua armatura e faccio rileggere, se non e' chiaro segno il rigo;
 # - righi vicini scambiati per un pianoforte.
 import re, cv2, numpy as np, ripeti
+from collections import Counter
+from fractions import Fraction
 from homr.model import MultiStaff
-from homr.transformer.vocabulary import EncodedSymbol
+from homr.transformer.vocabulary import EncodedSymbol, empty
 N = 'CDEFGAB'
 MEZZO = {'G': 4, 'F': 3, 'C': 0}  # nota della chiave, come gradino
 OTT = {'G': 4, 'F': 3, 'C': 4}
@@ -189,6 +191,50 @@ def armatura(r, n):
         if s.rhythm.startswith('note') and s.pitch[:1] and s.pitch[0] in tocca and s.lift in ('_', '.', ''): s.lift = '#' if n > 0 else 'b'
     j = next((k + 1 for k, s in enumerate(r) if s.rhythm.startswith('clef')), 0); r.insert(j, EncodedSymbol('keySignature_' + str(n))); return r
 
+def finte(r, im, ys):
+    """Segna le stanghette che il lettore ha messo dove nell'immagine non c'e' niente di alto quanto il rigo."""
+    bar, _, u = ripeti.segni(im, ys)
+    for s in r:
+        x = ripeti._x(s)
+        if s.rhythm == 'barline' and x is not None and all(abs((p[0] + p[1]) / 2 - x) > 1.5 * u for p in bar): s.finta = True
+    return r
+
+def pause(voce):
+    """La pausa da un quarto scritta a mano somiglia a un 4 o a una stanghetta: il lettore ci vede un metro senza numeratore
+    o una battuta che finisce, e la battuta si spezza in due. Correggo solo se poi la battuta torna."""
+    muro = lambda s: 'barline' in s.rhythm or 'repeat' in s.rhythm or s.rhythm == 'newline'
+    muta = lambda s: s.rhythm.startswith('note') and len(s.pitch) != 2  # vista, ma senza altezza
+    def durata(q, tutte=True):
+        return sum((s.get_duration().fraction for i, s in enumerate(q) if s.rhythm.startswith(('note', 'rest')) and not (i and q[i - 1].rhythm == 'chord') and (tutte or not muta(s))), Fraction(0))
+    def lato(i, d):  # dal punto i fino alla stanghetta
+        while 0 <= i < len(voce) and not muro(voce[i]): i += d
+        return i
+    lunghe = []; i = 0
+    while i < len(voce):
+        j = lato(i, 1); q = durata(voce[i:j]); i = j + 1
+        if q: lunghe.append(q)
+    if not lunghe: return voce
+    m, n = Counter(lunghe).most_common(1)[0]; quarto = Fraction(1, 4)
+    if n < max(4, .3 * len(lunghe)) or m <= quarto: return voce  # non so quanto e' lunga una battuta
+    def prova(da, a, buco):  # la battuta torna, con la pausa o senza, magari buttando una nota senza altezza?
+        for tutte in (True, False):
+            for extra in (quarto, 0):
+                if durata(voce[da:buco] + voce[a:lato(a, 1)], tutte) + extra == m: return extra, tutte
+    i = messe = unite = 0
+    while i < len(voce):
+        s = voce[i]; k = None; metro = s.rhythm.startswith('timeSignature/')
+        if metro and i and (suona(voce[i - 1]) or voce[i - 1].rhythm == 'barline'): k = i - (voce[i - 1].rhythm == 'barline')
+        elif getattr(s, 'finta', False) and not (i + 1 < len(voce) and voce[i + 1].rhythm.startswith('timeSignature/')): k = i
+        if k and suona(voce[k - 1]):
+            da = lato(k - 1, -1) + 1; a = i + 1; e = prova(da, a, k)
+            if e and (e[0] or not metro) and any(suona(q) for q in voce[a:lato(a, 1)]):
+                dopo = voce[a:lato(a, 1)]; tieni = lambda q: [x for x in q if e[1] or not muta(x)]
+                pausa = [EncodedSymbol('rest_4', empty, empty, empty, empty, 'upper', s.coordinates)] if e[0] else []
+                prima = tieni(voce[da:k]); voce[da:a + len(dopo)] = prima + pausa + tieni(dopo); i = da + len(prima); messe += bool(pausa); unite += not pausa
+        i += 1
+    if messe or unite: print('Pause da un quarto ritrovate:', messe, 'battute ricucite:', unite)
+    return voce
+
 def metri(voce):
     """Un metro senza il numero di sopra spesso e' una pausa o una nota letta male, e cambia la lunghezza a tutta la pagina.
     Dopo il primo resta solo se le battute prima e dopo sono almeno due, uguali tra loro, e le due lunghezze sono diverse."""
@@ -220,6 +266,8 @@ def installa(M, SP, pagina_sigle=None):
     def uno(staff_image, staff, config):
         r = chiave(staff_image, staff, config)
         if not stato['singoli'] or not r: return r
+        try: finte(r, staff_image, [float(y) for y in staff.grid[0].y])
+        except Exception as e: print('Stanghette finte saltate:', e)
         try: r = ripeti.spesse(list(r), staff_image, [float(y) for y in staff.grid[0].y])
         except Exception as e: print('Stanghette saltate:', e)
         try: return ripeti.correggi(list(r), staff_image, [float(y) for y in staff.grid[0].y], stato['segni'])
@@ -283,7 +331,7 @@ def installa(M, SP, pagina_sigle=None):
         if stato['singoli']: righi = scarta(image, righi)
         stato['primi'] = [r.staffs[0] for r in righi]
         if pagina_sigle is not None: pagina_sigle.nuova()
-        return [metri(v) for v in vero(debug, righi, image, *a, **k)] if stato['singoli'] else vero(debug, righi, image, *a, **k)
+        return [metri(pause(v)) for v in vero(debug, righi, image, *a, **k)] if stato['singoli'] else vero(debug, righi, image, *a, **k)
     M.parse_staffs, SP.parse_staff_tromr, SP.parse_staff_image = parse, uno, rigo_immagine
 
 def segna(xml):  # i righi incerti e i segni di ripetizione arrivano fino all'app
