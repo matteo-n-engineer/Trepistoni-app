@@ -332,7 +332,7 @@ def installa(M, SP, pagina_sigle=None):
         q = immagine(debug, index, staff, image, regions, config, page_to_input_image)
         if pagina_sigle is not None and q and any(staff is t for t in stato.get('primi', [])):  # solo il rigo piu' alto di ogni sistema
             pagina_sigle.rigo(image, staff, [float(b.center[0]) for b in staff.symbols if type(b).__name__ == 'BarLine'])
-            stato['scala'] = (page_to_input_image((1000., 0.))[0] - page_to_input_image((0., 0.))[0]) / 1000
+            pagina_sigle.dx, pagina_sigle.dy = page_to_input_image((0., 0.)); stato['scala'] = (page_to_input_image((1000., 0.))[0] - pagina_sigle.dx) / 1000
         return q
     def uno(staff_image, staff, config):
         r = chiave(staff_image, staff, config)

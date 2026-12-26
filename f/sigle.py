@@ -233,7 +233,7 @@ def armonia(t, off, dubbio, dove=None):
     return '<harmony' + (' data-dubbio="1"' if dubbio else '') + (f' data-riq="{dove}"' if dove else '') + '>' + nota('root', t[:n]) + f'<kind text="{q}">{k}</kind>' + (nota('bass', basso) if basso else '') + (f'<offset>{off}</offset>' if off else '') + '</harmony>'
 
 class Pagina:
-    def __init__(self): self.righe = []; self.im = None
+    def __init__(self): self.righe = []; self.im = None; self.dx = self.dy = 0.  # quanto bordo e' stato tolto dalla foto, a sinistra e in alto
     def nuova(self): self.__init__()
     def rigo(self, im, staff, bars):
         self.im = im; g = staff.grid; self.righe.append(dict(x=[float(p.x) for p in g], su=[float(p.y[0]) for p in g], giu=[float(p.y[-1]) for p in g], u=float(staff.average_unit_size), bar=sorted(bars)))
@@ -260,6 +260,9 @@ def _confini(r, n, primi, ultimi):
         if b < x0 + 2.2 * u or b > x1 - 1.6 * u: continue
         if B and b - B[-1] < 1.6 * u: B[-1] = b
         else: B.append(b)
+    if len(B) == n > 1 and B[0] < x0 + 15 * u and None not in primi and B[0] < primi[0] + .5 * u:
+        # il ritornello che si apre subito dopo la chiave non divide due battute, se le altre stanghette vanno d'accordo con le note
+        if all(primi[i] + 3 * u < b < ultimi[i + 1] for i, b in enumerate(B[1:])): B = B[1:]
     if len(B) == n - 1: return [x0] + B + [x1]
     out = [x0]
     for i in range(n - 1):
@@ -284,14 +287,14 @@ def scrivi(xml, pag, scala):
     for i in range(2, len(pz), 2):
         n += 1; seg = pz[i]; mis = re.split(r'(?=<measure )', seg); vere = mis if i == len(pz) - 1 else mis[:-1]
         if n >= len(pag.righe): break
-        r = pag.righe[n]; X = [[int(a) / scala for a in re.findall(r'imgpos: (-?\d+),', re.split(r'<backup>', m)[0])] for m in vere]
+        r = pag.righe[n]; X = [[(int(a) - pag.dx) / scala for a in re.findall(r'imgpos: (-?\d+),', re.split(r'<backup>', m)[0])] for m in vere]
         C = _confini(r, len(vere), [min(x) if x else None for x in X], [max(x) if x else None for x in X])
         for k, m in enumerate(vere):
             d = re.findall(r'<divisions>(\d+)', m); div = int(d[-1]) if d else div; t = re.findall(r'<beats>(\d+)</beats><beat-type>(\d+)', m); bat = tuple(map(int, t[-1])) if t else bat
             u = r['u']; q = [s for s in r['sigle'] if sum(c - .9 * u <= s['x'] or c - 1.6 * u <= s['x'] and s['x'] + s['x1'] > 2 * c for c in C[1:-1]) == k]  # a cavallo della stanghetta: sta dove ne cade la meta' piu' grande
             if not q: continue
             tt = _tempi([max(0, min(1, (s['x'] - C[k]) / max(1, C[k + 1] - C[k]))) for s in q], bat[0]); p = m.find('<note')
-            if p >= 0: vere[k] = m[:p] + ''.join(armonia(s['t'], int(round(b * 4 / bat[1] * div)), s['d'], ','.join(str(round(v * scala)) for v in s['riq'])) for s, b in zip(q, tt)) + m[p:]
+            if p >= 0: vere[k] = m[:p] + ''.join(armonia(s['t'], int(round(b * 4 / bat[1] * div)), s['d'], ','.join(str(round(v * scala + d)) for v, d in zip(s['riq'], (pag.dx, pag.dx, pag.dy, pag.dy)))) for s, b in zip(q, tt)) + m[p:]
         pz[i] = ''.join(vere if i == len(pz) - 1 else vere + mis[-1:])
     return ''.join(pz) + coda
 
@@ -302,7 +305,7 @@ def riquadri(xml, pag, scala):
     for n, r in enumerate(pag.righe):
         i = 2 * n + 2; mis = re.split(r'(?=<measure )', pz[i]); vere = mis if i == len(pz) - 1 else mis[:-1]
         if not vere: continue  # rigo senza note: homr lo lascia dentro la prima battuta del rigo dopo, che prende il riquadro di quello
-        X = [[int(a) / scala for a in re.findall(r'imgpos: (-?\d+),', re.split(r'<backup>', m)[0])] for m in vere]
+        X = [[(int(a) - pag.dx) / scala for a in re.findall(r'imgpos: (-?\d+),', re.split(r'<backup>', m)[0])] for m in vere]
         C = _confini(r, len(vere), [min(x) if x else None for x in X], [max(x) if x else None for x in X])
         def segna(k, attr):
             if k: vere[k] = vere[k].replace('<measure ', '<measure' + attr + ' ', 1)
@@ -311,7 +314,7 @@ def riquadri(xml, pag, scala):
                 j = pz[h].rfind('<measure '); pz[h] = pz[h][:j] + '<measure' + attr + pz[h][j + 8:]
         def dove(a, z):
             q = [a, *[x for x in r['x'] if a < x < z], z]
-            return ','.join(str(round(v * scala, 1)) for v in (a, z, float(np.min(np.interp(q, r['x'], r['su']))), float(np.max(np.interp(q, r['x'], r['giu']))), r['u']))
+            return ','.join(str(round(v * scala + d, 1)) for v, d in ((a, pag.dx), (z, pag.dx), (float(np.min(np.interp(q, r['x'], r['su']))), pag.dy), (float(np.max(np.interp(q, r['x'], r['giu']))), pag.dy), (r['u'], 0)))
         segna(0, f' data-rigo="{dove(r["x"][0], r["x"][-1])}"')  # il rigo intero vale anche se le stanghette sono sbagliate
         # note fuori dal loro riquadro: le stanghette del rigo sono state indovinate male, e l'esempio sarebbe sbagliato
         stretta = lambda k: C[k + 1] - C[k] < 2 * r['u']

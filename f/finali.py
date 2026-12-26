@@ -88,7 +88,7 @@ def scrivi(xml, pag, scala):
         n += 1; mis = re.split(r'(?=<measure )', pz[i]); vere = mis if i == len(pz) - 1 else mis[:-1]
         if n >= len(pag.righe): break
         if not vere: continue  # un rigo di sole stanghette
-        r = pag.righe[n]; X = [[int(a) / scala for a in re.findall(r'imgpos: (-?\d+),', re.split(r'<backup>', m)[0])] for m in vere]
+        r = pag.righe[n]; X = [[(int(a) - pag.dx) / scala for a in re.findall(r'imgpos: (-?\d+),', re.split(r'<backup>', m)[0])] for m in vere]
         C = sigle._confini(r, len(vere), [min(x) if x else None for x in X], [max(x) if x else None for x in X])
         for q in r.get('finali', []):
             if not q['vero']: continue

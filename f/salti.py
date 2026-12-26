@@ -143,7 +143,7 @@ def scrivi(xml, pag, scala):
         n += 1; mis = re.split(r'(?=<measure )', pz[i]); vere = mis if i == len(pz) - 1 else mis[:-1]
         if n >= len(pag.righe): break
         if not vere: continue  # rigo senza note, non ha battute sue
-        r = pag.righe[n]; X = [[int(a) / scala for a in re.findall(r'imgpos: (-?\d+),', re.split(r'<backup>', m)[0])] for m in vere]
+        r = pag.righe[n]; X = [[(int(a) - pag.dx) / scala for a in re.findall(r'imgpos: (-?\d+),', re.split(r'<backup>', m)[0])] for m in vere]
         C = sigle._confini(r, len(vere), [min(x) if x else None for x in X], [max(x) if x else None for x in X]); N = len(vere)
         for o in r.get('salti', []):
             finale = o['cosa'][0] in ('DC', 'DS', 'fi', 'tc'); x = (o['x'] + o['x1']) / 2 if finale or o['cosa'][0] in ('sg', 'co') else o['x'] + .5 * r['u']
