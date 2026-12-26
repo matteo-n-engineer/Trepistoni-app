@@ -198,6 +198,11 @@ def leggi_fascia(L, im, xs, tops, u, sopra, eco=None):
     # due letture una sull'altra: la sigla e' una, quella piu' lunga. L'altra e' il numero di un finale, una corona o una scritta
     def sopra(s, t): return min(s['x1'], t['x1']) - max(s['x'], t['x']) > .6 * min(s['x1'] - s['x'], t['x1'] - t['x'])
     out = [s for i, s in enumerate(out) if not any(sopra(s, t) and (len(t['t']), t['c'], -j) > (len(s['t']), s['c'], -i) for j, t in enumerate(out) if j != i)]
+    # le sigle di un rigo stanno in fila: una letta male e tutta fuori dalla fila e' un pezzo di titolo ("BRIDGE")
+    sicure = [s for s in out if s['c'] > -.2 and len(s['t']) > 1]
+    if len(sicure) > 2:
+        su, giu = float(np.median([s['y'] for s in sicure])), float(np.median([s['y'] + s['h'] * u for s in sicure]))
+        out = [s for s in out if s['c'] > -.4 or s['y'] < giu and s['y'] + s['h'] * u > su]
     return sorted(out, key=lambda s: s['x'])
 
 def pagina_con_sigle(q):
