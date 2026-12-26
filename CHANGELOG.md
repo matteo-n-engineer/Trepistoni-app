@@ -2,6 +2,10 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.25.0 (2026-12-26)
+- Aiuta l'app a leggere meglio: dagli spartiti fotografati e controllati prepari un report con i ritagli e la risposta giusta, e decidi tu a chi mandarlo
+- In Controlla spartito dividi una battuta o la unisci alla prossima senza riscrivere le note, e nelle foto controlli una per una anche le battute vuote
+
 ## 0.24.0 (2026-12-26)
 - Nella finestra della foto c'è la casella «Scritto a mano o fakebook»: accendila per i Real Book e gli accordi scritti a mano si leggono meglio
 

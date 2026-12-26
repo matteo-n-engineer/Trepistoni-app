@@ -189,13 +189,13 @@ def pagina_con_sigle(q):
 KIND = {'': 'major', 'm': 'minor', '-': 'minor', 'min': 'minor', 'mi': 'minor', '+': 'augmented', 'aug': 'augmented', 'o': 'diminished', 'dim': 'diminished', 'o7': 'diminished-seventh', 'dim7': 'diminished-seventh',
         'ø': 'half-diminished', 'ø7': 'half-diminished', '7': 'dominant', '9': 'dominant-ninth', '11': 'dominant-11th', '13': 'dominant-13th', '6': 'major-sixth', '5': 'power', 'sus4': 'suspended-fourth', 'sus': 'suspended-fourth', 'sus2': 'suspended-second',
         'maj7': 'major-seventh', 'Maj7': 'major-seventh', 'ma7': 'major-seventh', 'M7': 'major-seventh', 'Δ': 'major-seventh', 'Δ7': 'major-seventh', 'm7': 'minor-seventh', '-7': 'minor-seventh', 'min7': 'minor-seventh', 'mi7': 'minor-seventh', 'm6': 'minor-sixth', '-6': 'minor-sixth'}
-def armonia(t, off, dubbio):
+def armonia(t, off, dubbio, dove=None):
     basso = None
     if '/' in t[1:] and t.rsplit('/', 1)[1][:1] in tuple('ABCDEFG'): t, basso = t.rsplit('/', 1)
     def nota(tag, s): return f'<{tag}><{tag}-step>{s[0]}</{tag}-step>' + (f'<{tag}-alter>{ {"b": -1, "#": 1}[s[1]] }</{tag}-alter>' if len(s) > 1 else '') + f'</{tag}>'
     n = 2 if t[1:2] in ('b', '#') else 1; q = t[n:]
     k = KIND.get(q) or ('dominant' if q[:1] in ('7', '9', '1') else 'minor-seventh' if q[:1] in ('m', '-') and 'a' not in q else 'other')
-    return '<harmony' + (' data-dubbio="1"' if dubbio else '') + '>' + nota('root', t[:n]) + f'<kind text="{q}">{k}</kind>' + (nota('bass', basso) if basso else '') + (f'<offset>{off}</offset>' if off else '') + '</harmony>'
+    return '<harmony' + (' data-dubbio="1"' if dubbio else '') + (f' data-riq="{dove}"' if dove else '') + '>' + nota('root', t[:n]) + f'<kind text="{q}">{k}</kind>' + (nota('bass', basso) if basso else '') + (f'<offset>{off}</offset>' if off else '') + '</harmony>'
 
 class Pagina:
     def __init__(self): self.righe = []; self.im = None
@@ -208,6 +208,8 @@ class Pagina:
             j = ord_.index(r); u = r['u']; alto = 9 * u
             if j: p = ord_[j - 1]; alto = min(alto, float(np.min(np.array(r['su']) - np.interp(r['x'], p['x'], p['giu']))) - 1.2 * u)
             r['sigle'] = leggi_fascia(L, self.im, r['x'], r['su'], u, alto) if alto > 1.5 * u else []; tutte += r['sigle']
+            for s in r['sigle']:  # il riquadro sulla pagina, col margine che vede il lettore: serve a ritagliare le sigle corrette
+                m = .28 * u; y = float(np.interp((s['x'] + s['x1']) / 2, r['x'], r['su'])) - int(alto) + s['y']; s['riq'] = (s['x'] - m, s['x1'] + m, y - m, y + s['h'] * u + m)
         if len(tutte) >= 6:  # una lettera sola molto piu' piccola delle altre sigle e' un 3 di terzina o una macchia
             alta = float(np.median([k['h'] for k in tutte]))
             for r in self.righe: r['sigle'] = [k for k in r['sigle'] if len(k['t']) > 1 or k['h'] > .62 * alta]
@@ -255,6 +257,31 @@ def scrivi(xml, pag, scala):
             u = r['u']; q = [s for s in r['sigle'] if (C[k] - .9 * u if k else -1e9) <= s['x'] < (C[k + 1] - .9 * u if k < len(vere) - 1 else 1e9)]
             if not q: continue
             tt = _tempi([max(0, min(1, (s['x'] - C[k]) / max(1, C[k + 1] - C[k]))) for s in q], bat[0]); p = m.find('<note')
-            if p >= 0: vere[k] = m[:p] + ''.join(armonia(s['t'], int(round(b * 4 / bat[1] * div)), s['d']) for s, b in zip(q, tt)) + m[p:]
+            if p >= 0: vere[k] = m[:p] + ''.join(armonia(s['t'], int(round(b * 4 / bat[1] * div)), s['d'], ','.join(str(round(v * scala)) for v in s['riq'])) for s, b in zip(q, tt)) + m[p:]
         pz[i] = ''.join(vere if i == len(pz) - 1 else vere + mis[-1:])
     return ''.join(pz) + coda
+
+def riquadri(xml, pag, scala):
+    """Scrive in ogni battuta della prima parte dove sta sulla foto: x0, x1, prima e ultima riga del rigo, spazio tra le righe."""
+    fine = xml.find('</part>'); pz = re.split(r'(<print new-system="yes"[^>]*/>)', xml[:fine])
+    if len(pz) // 2 != len(pag.righe): return xml  # righi e lettura non si corrispondono: meglio niente che un ritaglio sbagliato
+    for n, r in enumerate(pag.righe):
+        i = 2 * n + 2; mis = re.split(r'(?=<measure )', pz[i]); vere = mis if i == len(pz) - 1 else mis[:-1]
+        X = [[int(a) / scala for a in re.findall(r'imgpos: (-?\d+),', re.split(r'<backup>', m)[0])] for m in vere]
+        C = _confini(r, len(vere), [min(x) if x else None for x in X], [max(x) if x else None for x in X])
+        def segna(k, attr):
+            if k: vere[k] = vere[k].replace('<measure ', '<measure' + attr + ' ', 1)
+            else:  # la prima battuta del rigo comincia prima del <print>
+                j = pz[i - 2].rfind('<measure '); pz[i - 2] = pz[i - 2][:j] + '<measure' + attr + pz[i - 2][j + 8:]
+        def dove(a, z):
+            q = [a, *[x for x in r['x'] if a < x < z], z]
+            return ','.join(str(round(v * scala, 1)) for v in (a, z, float(np.min(np.interp(q, r['x'], r['su']))), float(np.max(np.interp(q, r['x'], r['giu']))), r['u']))
+        segna(0, f' data-rigo="{dove(r["x"][0], r["x"][-1])}"')  # il rigo intero vale anche se le stanghette sono sbagliate
+        # note fuori dal loro riquadro: le stanghette del rigo sono state indovinate male, e l'esempio sarebbe sbagliato
+        stretta = lambda k: C[k + 1] - C[k] < 2 * r['u']
+        if any(x and (stretta(k) or min(x) < C[k] - r['u'] or max(x) > C[k + 1] + r['u']) for k, x in enumerate(X)): stretta = lambda k: True
+        for k in range(len(vere)):
+            if stretta(k): continue  # anche la doppia stanghetta in fondo al rigo
+            segna(k, f' data-riq="{dove(C[k], C[k + 1])}"')
+        pz[i] = ''.join(vere if i == len(pz) - 1 else vere + mis[-1:])
+    return ''.join(pz) + xml[fine:]

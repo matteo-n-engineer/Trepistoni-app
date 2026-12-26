@@ -91,6 +91,8 @@ def leggi(prima, mano=False):
     try:  # gli accordi sono un di piu': se qui va storto qualcosa, le note restano
         if _pagina.leggi(lettore_sigle(mano)): x = sigle.scrivi(x, _pagina, ritocchi.stato['scala'])
     except Exception as e: print('Accordi saltati:', e)
+    try: x = sigle.riquadri(x, _pagina, ritocchi.stato['scala'])
+    except Exception as e: print('Riquadri saltati:', e)
     return x
 `);st['avvio']=performance.now()-T1}
 onmessage=async e=>{let xml=null,err=null;const t=performance.now();for(const k in st)delete st[k];got=0;try{
