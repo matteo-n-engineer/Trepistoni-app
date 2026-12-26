@@ -122,6 +122,7 @@ def leggi(S, pag, eco=None):
         for o in cerca(S, f, x0, u, eco, p is not None):
             if o['cosa'][0] == 'sez' and (j == len(R) or min(abs(o['x'] - v) for v in [r['x'][0], *r['bar']]) > 3 * u): continue  # "solo" in mezzo a una battuta e' un'indicazione, non una sezione
             sotto = j == len(R) or p is not None and (o['y'] + o['y1']) / 2 < alto * .5 - (1.2 * u if o['cosa'][0] in ('sg', 'co', 'x', 'cd') else 0)
+            if p and alto < 9 * u and o['cosa'][0] in ('sg', 'co'): sotto = False  # righi stretti: Segno e Coda stanno sopra le sigle del loro rigo, quindi per forza vicino a quello di prima
             if j < len(R) and o['cosa'][0] in ('co', 'cd') and o['x'] < r['x'][0] + 3 * u or o['cosa'][0] == 'sez': sotto = False  # la Coda comincia a capo: il simbolo in testa e' del rigo che segue
             (r if j == len(R) else p if sotto else r)['salti'].append(o)
             cop = np.interp(o['x'], x, t) - alto - .15 * u; a, b = int(cop + o['y'] - .3 * u), int(cop + o['y1'] + .3 * u); cancella.append((max(0, a), b, max(0, int(o['x'] - .2 * u)), int(o['x1'] + .2 * u)))

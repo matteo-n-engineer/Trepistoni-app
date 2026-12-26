@@ -2,6 +2,10 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.33.1 (2026-12-26)
+- Foto degli stampati: non si perdono più battute nei righi vuoti della griglia dei soli, accordi giusti anche quando una nota li tocca, ritagli senza pezzi dei righi vicini
+- Accordi dalle foto: la parentesi di "A7(b9)" non diventa più un C
+
 ## 0.33.0 (2026-12-26)
 - La doppia stanghetta divide il brano in sezioni, anche dalle foto; ritagli e accordi più precisi in Controlla spartito; terzina disegnata bene nel levare
 - Il report di addestramento conta anche gli accordi aggiunti a mano, e non segna più pause dove il foglio è vuoto

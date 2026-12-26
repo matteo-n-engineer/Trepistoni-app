@@ -61,7 +61,7 @@ def segni(im, ys):
 def puntini(im, ys):
     """Le x delle coppie di puntini di ritornello: uno sopra l'altro, ai due lati della riga di mezzo."""
     g = im if im.ndim == 2 else im[:, :, 0]; u = float(ys[-1] - ys[0]) / 4; ym = float(ys[2]); fino = max(2, int(round(.28 * u)))
-    b = cv2.adaptiveThreshold(g, 1, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, int(5 * u) | 1, 18).astype(np.uint8); a, z = max(0, int(ym - 1.8 * u)), int(ym + 1.8 * u); c = b[a:z]
+    b = cv2.adaptiveThreshold(g, 1, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, int(5 * u) | 1, 18).astype(np.uint8); a, z = max(0, int(ym - 1.8 * u)), int(ym + 1.8 * u); c = b[a:z].copy()  # copia: `storta` ha bisogno delle righe
     for x in range(c.shape[1]):  # via le righe del pentagramma, non i puntini che le sfiorano
         d = np.diff(np.concatenate([[0], c[:, x].astype(np.int8), [0]]))
         for s, e in zip(np.where(d == 1)[0], np.where(d == -1)[0]):
@@ -86,12 +86,12 @@ def chiusa(r, im, ys):
         if fine is not None and any(max(ult + .8 * u, fine - 2 * u) < p < fine + 3 * u for p in P): coda[0].rhythm = 'repeatEnd'; print('Fine ritornello ritrovata dai puntini')
     return r
 
-def _stanga(bar, i):
+def _stanga(bar, i, u=0):
     """Che stanghetta e' la numero i, guardando anche quelle attaccate."""
     if i is None: return 'barline'
-    j = [i]
-    while j[0] > 0 and bar[j[0]][0] - bar[j[0] - 1][1] < 8: j.insert(0, j[0] - 1)
-    while j[-1] < len(bar) - 1 and bar[j[-1] + 1][0] - bar[j[-1]][1] < 8: j.append(j[-1] + 1)
+    j = [i]; vicino = max(8, .6 * u)
+    while j[0] > 0 and bar[j[0]][0] - bar[j[0] - 1][1] < vicino: j.insert(0, j[0] - 1)
+    while j[-1] < len(bar) - 1 and bar[j[-1] + 1][0] - bar[j[-1]][1] < vicino: j.append(j[-1] + 1)
     q = [bar[k] for k in j]; f, i_ = any(p[3] for p in q), any(p[4] for p in q)
     if any(p[2] for p in q): return 'repeatEndStart' if f and i_ else 'repeatEnd' if f else 'repeatStart' if i_ else 'bolddoublebarline'
     return 'doublebarline' if len(q) > 1 else 'barline'
@@ -109,7 +109,7 @@ def spesse(r, im, ys):
         if any(muro(s) for s in r[a[-1]:z[0]]): continue
         vicini = r[a[-2] if len(a) > 1 else 0:z[1] if len(z) > 1 else len(r)]  # il lettore l'ha vista, ma una nota piu' in la'
         if any('repeat' in s.rhythm or 'bold' in s.rhythm for s in vicini): continue
-        t = _stanga(bar, i)
+        t = _stanga(bar, i, u)
         if t == 'bolddoublebarline' and not any(muro(s) for s in r[:z[0]]) and any(s.rhythm.startswith('clef') for s in r[:a[0]]): t = 'repeatStart'
         if 'repeat' not in t: continue  # senza puntini, a meta' foglio, puo' essere un gambo grosso
         r.insert(a[-1] + 1, EncodedSymbol(t)); print('Stanghetta spessa ritrovata:', t)
@@ -175,12 +175,12 @@ def correggi(r, im, ys, tenuti):
             if z - j >= i - a: i = j = a; prima = [n for n in prima if n < a]
             else: i = j = min(z + 1, len(r))
         via = r[i:j]; tieni = [s for s in via if s.rhythm.startswith(TESTA) or not m and s.rhythm.startswith('note') and s.rhythm.rstrip('.') not in ('note_0', 'note_1')]; nuovo = []
-        t = _stanga(bar, L)
+        t = _stanga(bar, L, u)
         if prima or t in ('repeatStart', 'repeatEndStart'): nuovo.append(EncodedSymbol(t if prima else 'repeatStart'))
         for (tipo, x), R in g:
             if tipo == 'due': nuovo += [nota(x - 1.5 * u, 'due'), EncodedSymbol('barline'), nota(x + 1.5 * u, 'due')]
             else: nuovo.append(nota(x, 'battuta'))
-            nuovo.append(EncodedSymbol(_stanga(bar, R)))
+            nuovo.append(EncodedSymbol(_stanga(bar, R, u)))
         r = r[:i] + nuovo + tieni + (r[j:] if j is not None else [])
     print('Segni di ripetizione:', ' '.join(f'{t}@{x:.0f}' for t, x in q)); return r
 
@@ -191,14 +191,16 @@ def vuote(r, im, ys, tenuti):
     b = cv2.adaptiveThreshold(g, 1, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, int(5 * u) | 1, 18).astype(np.uint8)
     righe = cv2.morphologyEx(b, cv2.MORPH_OPEN, np.ones((1, int(3 * u)), np.uint8)); c = b & (1 - cv2.dilate(righe, np.ones((3, 1), np.uint8))); c = c[max(0, int(ys[0] - .8 * u)):int(ys[-1] + .8 * u)]
     B = [n for n in range(len(bar) - 1) if bar[n + 1][0] - bar[n][1] > 2.5 * u]; lungo = bar[-1][1] - bar[0][0] if bar else 0
-    def tipo(L):
+    def tipo(L, bianca=False):
         x0, x1 = bar[L][1], bar[L + 1][0]
         if any(x0 < p < x1 for _, p in q): return 'segno'
         dentro = c[:, int(x0 + (1.7 if bar[L][4] else .3) * u):int(x1 - (1.7 if bar[L + 1][3] else .3) * u)]
         if not dentro.size: return ''
         n, _, st, _ = cv2.connectedComponentsWithStats(dentro, connectivity=8)
         if x1 - x0 > .6 * lungo or any(s[4] > .12 * u * u and s[3] > .3 * u for s in st[1:]): return ''
-        return '' if any(s.rhythm.startswith('note') and _x(s) is not None and x0 < _x(s) < x1 for s in r) else 'vuota'
+        return '' if not bianca and any(s.rhythm.startswith('note') and _x(s) is not None and x0 < _x(s) < x1 for s in r) else 'vuota'
+    if len(B) > 1 and all(tipo(L, True) == 'vuota' for L in B):  # tutto il rigo e' senza inchiostro: le note che il lettore ci vede se le inventa
+        r = [s for s in r if s.rhythm.startswith(TESTA)]
     T = [tipo(L) for L in B]; note = any(s.rhythm.startswith('note') and not any(s is t for t, _ in tenuti) for s in r); n_ = 0
     for k, L in enumerate(B):
         # in un rigo con della musica un gambo puo' sembrare una stanghetta: ci credo solo se le battute senza note sono almeno due di fila
@@ -207,8 +209,8 @@ def vuote(r, im, ys, tenuti):
         suoni = [n for n, s in enumerate(r) if suona(s) and _x(s) is not None]; prima = [n for n in suoni if _x(r[n]) <= x0]; dopo = [n for n in suoni if _x(r[n]) >= x1]
         if prima and dopo and prima[-1] > dopo[0]: continue  # posizioni che non tornano
         i = prima[-1] + 1 if prima else next((n for n, s in enumerate(r) if not s.rhythm.startswith(TESTA)), len(r)); j = dopo[0] if dopo else len(r)
-        s = EncodedSymbol('note_1', 'B4', empty, empty, empty, 'upper', (float(x), float(ys[2]))); tenuti.append((s, 'vuota')); t = _stanga(bar, L)
-        r[i:j] = [EncodedSymbol(t if prima else 'repeatStart')] * bool(prima or t in ('repeatStart', 'repeatEndStart')) + [s, EncodedSymbol(_stanga(bar, L + 1))] + [s for s in r[i:j] if not muro(s) and not suona(s)]; n_ += 1
+        s = EncodedSymbol('note_1', 'B4', empty, empty, empty, 'upper', (float(x), float(ys[2]))); tenuti.append((s, 'vuota')); t = _stanga(bar, L, u)
+        r[i:j] = [EncodedSymbol(t if prima else 'repeatStart')] * bool(prima or t in ('repeatStart', 'repeatEndStart')) + [s, EncodedSymbol(_stanga(bar, L + 1, u))] + [s for s in r[i:j] if not muro(s) and not suona(s)]; n_ += 1
     if n_: print('Battute vuote ritrovate:', n_)
     return r
 

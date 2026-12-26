@@ -105,6 +105,23 @@ def macchie(b, u):
     bordo = [i for i, (x, y, w, h, a) in enumerate(st) if i and (y + h >= H - 1 or y <= 1)]
     return sorted(q), lab, bordo
 
+def stacca(q, lab, bordo, u):
+    """Una lettera toccata da una nota alta (il suo bemolle, il gambo) fa macchia unica col rigo e si perderebbe: se sta in fila
+    con le altre e sotto l'attacco e' sottile, si taglia alla base delle lettere."""
+    L = [c for c in q if u < c[3] - c[2] < 2.4 * u and .5 * u < c[1] - c[0] < 2.4 * u]
+    if len(L) < 3: return
+    su, giu = (float(np.median([c[k] for c in L])) for k in (2, 3)); n = int(lab.max())
+    for i in bordo:
+        ys, xs = np.where(lab == i)
+        if not len(ys) or abs(ys.min() - su) > .35 * u or ys.max() < giu + .5 * u: continue
+        m = lab == i; y = min(range(int(giu - .1 * u), min(len(m), int(giu + .35 * u) + 1)), key=lambda y: (m[y].sum(), y))
+        if not 0 < m[y].sum() < .45 * u: continue
+        k, z, st, _ = cv2.connectedComponentsWithStats(m[:y].astype(np.uint8), connectivity=8)
+        for j, (x, t, w, h, a) in enumerate(st[1:], 1):
+            if .5 * u < w < 2.4 * u and abs(t - su) < .35 * u and abs(t + h - giu) < .4 * u and a > .2 * w * h:
+                n += 1; lab[:y][z == j] = n; q.append([int(x), int(x + w), int(t), int(t + h), n])
+    q.sort()
+
 def cornici(q, lab, u):
     """Le lettere delle sezioni stanno in un riquadro stampato: (macchia della cornice, macchie che ci stanno dentro)."""
     out = []
@@ -218,7 +235,7 @@ def leggi_fascia(L, im, xs, tops, u, sopra, eco=None, lettere=None):
         if len(d) == 1 and t and d[0]['c'] > -.1 and t[0]['c'] < -.5 and len(d[0]['t']) >= len(t[0]['t']): return d  # accanto c'e' un segno di coda, o altro che non e' una sigla
         if t and not (len(d) > 1 and min(x['c'] for x in d) > -.35): return t  # si divide solo in due sigle lette bene tutte e due
         return t if t and tot(t) >= tot(d) else d
-    q, lab, bordo = macchie(b, u); lab = np.pad(lab, m)
+    q, lab, bordo = macchie(b, u); stacca(q, lab, bordo, u); lab = np.pad(lab, m)
     for c, d in cornici(q, lab[m:, m:], u):
         a, z, s, g = riq(d); t = L.libera(pulito(d, a, z, s, g)); q = [k for k in q if k is not c and k not in d]
         if lettere is not None and re.fullmatch('[A-Z][0-9]?|[0-9]{1,3}', t): lettere.append(dict(x=c[0] + x0, x1=c[1] + x0, t=t))
@@ -232,6 +249,9 @@ def leggi_fascia(L, im, xs, tops, u, sopra, eco=None, lettere=None):
         su, giu = float(np.median([s['y'] for s in sicure])), float(np.median([s['y'] + s['h'] * u for s in sicure]))
         out = [s for s in out if s['c'] > -.4 and len(s['t']) > 1 or -(.6 * u if s['c'] > -.4 else 0) < min(giu - s['y'], s['y'] + s['h'] * u - su)]
     out = [s for s in out if s['t'] != 'C' or s['h'] * u < 2.4 * (s['x1'] - s['x'])]  # una parentesi pare una C, ma e' stretta
+    for s in [s for s in out if s['t'] == 'C' and s['h'] * u > 1.7 * (s['x1'] - s['x'])]:  # "A7(b9)": la parentesi attaccata alla sigla
+        p = [t for t in out if t is not s and -.6 * u < s['x'] - t['x1'] < .6 * u and t['x'] < s['x']]
+        if p: p[0]['d'] = True; out.remove(s)
     return parole(sorted(out, key=lambda s: s['x']), u)
 
 def parole(q, u):
@@ -342,12 +362,13 @@ def _attacchi(m, x, div, unita):
         t += int(d[1])
     return out if all(a[0] < b[0] for a, b in zip(out, out[1:])) else []
 
-def _sulla_nota(t, q, f, note, u):
+def _sulla_nota(t, q, f, note, u, battiti=4):
     """Una sigla in fondo alla battuta spesso anticipa quella dopo, anche in levare: se e' scritta sopra una nota, vale il tempo di quella."""
     for i, s in enumerate(q):
-        if f[i] < .68 or not note: continue
+        if not note: continue
         c = (s['x'] + s['x1']) / 2; x, quando = min(note, key=lambda n: min(abs(n[0] - c), abs(n[0] - s['x'] - .5 * u)))
-        if min(abs(x - c), abs(x - s['x'] - .5 * u)) < 1.3 * u and quando > (t[i - 1] if i else 0): t = t[:i] + [quando] + t[i + 1:]
+        if f[i] < .68 and (not i or f[i] < .4 or quando < battiti - 1): continue  # prima conta solo l'ultimo movimento, e solo se la nota e' proprio sotto la sigla
+        if min(abs(x - c), abs(x - s['x'] - .5 * u)) < (1.3 if f[i] >= .68 else .6) * u and quando > (t[i - 1] if i else 0): t = t[:i] + [quando] + t[i + 1:]
     return t
 
 def _tempi(f, battiti, inizio=False):
@@ -379,8 +400,10 @@ def scrivi(xml, pag, scala):
             p = m.find('<note')
             if k in sez and p >= 0: m = vere[k] = m[:p] + f'<direction data-foto="1" placement="above"><direction-type><rehearsal>{sez[k]}</rehearsal></direction-type></direction>' + m[p:]
             if not q: continue
-            f = [max(0, min(1, (s['x'] - C[k]) / max(1, C[k + 1] - C[k]))) for s in q]
-            tt = _sulla_nota(_tempi(f, bat[0], k == 0), q, f, _attacchi(m, lambda a: (a - pag.dx) / scala, div, bat[1]), u); p = m.find('<note')
+            note = _attacchi(m, lambda a: (a - pag.dx) / scala, div, bat[1]); da = C[k]
+            if k == 0 and note and note[0][1] == 0 and 'data-ripeti' not in m: da = max(da, min(note[0][0] - 1.5 * u, C[1] - 4 * u))  # chiave, armatura e metro non sono tempo: si conta dalla prima nota
+            f = [max(0, min(1, (s['x'] - da) / max(1, C[k + 1] - da))) for s in q]
+            tt = _sulla_nota(_tempi(f, bat[0], k == 0), q, f, note, u, bat[0]); p = m.find('<note')
             if p >= 0: vere[k] = m[:p] + ''.join(armonia(s['t'], int(round(b * 4 / bat[1] * div)), s['d'], ','.join(str(round(v * scala + d)) for v, d in zip(s['riq'], (pag.dx, pag.dx, pag.dy, pag.dy)))) for s, b in zip(q, tt)) + m[p:]
         pz[i] = ''.join(vere if i == len(pz) - 1 else vere + mis[-1:])
     return ''.join(pz) + coda
