@@ -2,6 +2,9 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.26.0 (2026-12-26)
+- Gli spartiti nuovi si aprono in reale (in Do): le note restano come sul foglio, posizioni e suoni sono quelli giusti per il tuo strumento, e il MusicXML esportato non è più una parte per tromba. Se è una parte già trasposta lo dici appena letto, o dalle Opzioni
+
 ## 0.25.0 (2026-12-26)
 - Aiuta l'app a leggere meglio: dagli spartiti fotografati e controllati prepari un report con i ritagli e la risposta giusta, e decidi tu a chi mandarlo
 - In Controlla spartito dividi una battuta o la unisci alla prossima senza riscrivere le note, e nelle foto controlli una per una anche le battute vuote
