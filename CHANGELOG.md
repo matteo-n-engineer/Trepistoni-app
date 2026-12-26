@@ -2,6 +2,9 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.29.1 (2026-12-26)
+- L'app non inventa più un accordo sopra un altro quando vicino c'è una corona, il numero di un finale o una scritta
+
 ## 0.29.0 (2026-12-26)
 - Dalle foto si leggono meglio le legature di valore, le armature scritte solo sul primo rigo, i ritornelli con i finali 1 e 2 e la griglia degli assoli, che ora mostra il segno ٪ e si può suonare con la base.
 - La freccia avanti non resta più ferma alla prima pagina quando c'è un ritornello di otto battute o quasi.

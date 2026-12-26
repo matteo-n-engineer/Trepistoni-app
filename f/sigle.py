@@ -195,6 +195,9 @@ def leggi_fascia(L, im, xs, tops, u, sopra, eco=None):
         return t if t and tot(t) >= tot(d) else d
     q, lab, bordo = macchie(b, u); lab = np.pad(lab, m)
     for k in gruppi(q, u): out += scegli(k)
+    # due letture una sull'altra: la sigla e' una, quella piu' lunga. L'altra e' il numero di un finale, una corona o una scritta
+    def sopra(s, t): return min(s['x1'], t['x1']) - max(s['x'], t['x']) > .6 * min(s['x1'] - s['x'], t['x1'] - t['x'])
+    out = [s for i, s in enumerate(out) if not any(sopra(s, t) and (len(t['t']), t['c'], -j) > (len(s['t']), s['c'], -i) for j, t in enumerate(out) if j != i)]
     return sorted(out, key=lambda s: s['x'])
 
 def pagina_con_sigle(q):
