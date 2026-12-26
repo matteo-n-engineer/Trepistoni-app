@@ -164,7 +164,7 @@ def leggi_fascia(L, im, xs, tops, u, sopra, eco=None):
                     (t1, c1), (t2, c2) = L.decifra(L.prob(due[0])), L.decifra(L.prob(due[1]), solo_basso=True)
                     if t1 and t2 and min(c1, c2) > (c if t and c > -.8 else -.8): t, c = t1 + '/' + t2, min(c1, c2)
         if eco: eco(a + x0, z + x0, s, g, t, c, P[s:g + 2 * m, a:z + 2 * m])
-        return [dict(x=a + x0, x1=z + x0, y=s, h=(g - s) / u, t=t, c=c, d=pari or c < -.25 or 'o7' in t)] if t and c > -.8 else []  # il taglio della ø in foto sparisce: °7 va sempre confermato
+        return [dict(x=a + x0, x1=z + x0, y=s, h=(g - s) / u, t=t, c=c, d=pari or c < -.25 or 'o7' in t)] if t and c > (-1.6 if len(k) > 1 and len(t) > 2 else -.8) else []  # il taglio della ø in foto sparisce: °7 va sempre confermato
     def scegli(k):
         """Tutto insieme se si legge bene, se no si taglia nel vuoto piu' largo e si tiene la lettura migliore."""
         t = leggi(k)
@@ -175,6 +175,7 @@ def leggi_fascia(L, im, xs, tops, u, sopra, eco=None):
         def tot(q):  # l'inchiostro lasciato fuori costa: se no "D" letta benissimo batterebbe "D7" letta bene
             preso = sum(e[1] - e[0] for e in k if any(s['x'] <= e[0] + x0 and e[1] + x0 <= s['x1'] for s in q))
             return sum((s['x1'] - s['x']) * (s['c'] + .8) for s in q) - .4 * (ink - preso)
+        if t and not (len(d) > 1 and min(x['c'] for x in d) > -.35): return t  # si divide solo in due sigle lette bene tutte e due
         return t if t and tot(t) >= tot(d) else d
     q, lab, bordo = macchie(b, u); lab = np.pad(lab, m)
     for k in gruppi(q, u): out += scegli(k)

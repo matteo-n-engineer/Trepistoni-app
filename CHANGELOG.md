@@ -2,6 +2,9 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.22.1 (2026-12-26)
+- Le sigle scritte a mano restano intere più spesso, e l'app ne inventa di meno
+
 ## 0.22.0 (2026-12-26)
 - Nelle foto di spartiti scritti a mano l'app trova e legge molte più sigle degli accordi. Dai un'occhiata: qualcuna può inventarsela
 - Le pause da un quarto scritte a mano spezzano meno spesso la battuta in due
