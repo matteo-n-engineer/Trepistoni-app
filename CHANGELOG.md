@@ -2,6 +2,9 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.30.0 (2026-12-26)
+- Foto di fogli scritti a mano: diesis, bemolli e bequadri letti meglio, con la casella «Scritto a mano o fakebook»
+
 ## 0.29.3 (2026-12-26)
 - Dalle foto: i bemolli in chiave restano tutti su ogni rigo, i finali 1 e 2 e la Coda si vedono meglio
 - Mentre legge, il conteggio dei righi non supera più il totale

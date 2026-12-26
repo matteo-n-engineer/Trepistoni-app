@@ -38,7 +38,7 @@ async function prep(){const T1=performance.now();
   await py.loadPackage(['numpy','opencv-python','pillow','typing-extensions'],{messageCallback(){}});
   py.unpackArchive(await get(B+'homr.zip'),'zip',{extractDir:py.runPython('import site;site.getsitepackages()[0]')});
   py.FS.writeFile('/home/pyodide/ortshim.py',new Uint8Array(await get(B+'ortshim.py'+VER)));
-  for(const f of['ripeti.py','ritocchi.py','sigle.py','salti.py','finali.py','coerenza.py','sigle.json','segni.json'])py.FS.writeFile('/home/pyodide/'+f,new Uint8Array(await get(B+f+VER)));
+  for(const f of['ripeti.py','ritocchi.py','sigle.py','salti.py','finali.py','coerenza.py','alterazioni.py','sigle.json','segni.json'])py.FS.writeFile('/home/pyodide/'+f,new Uint8Array(await get(B+f+VER)));
   await py.runPythonAsync(`
 import sys,types
 sys.path.insert(0,'/home/pyodide')
@@ -64,9 +64,10 @@ def _extract(im, *a, **k):
     finally:
         js.segStop(); SG._segnet_inference = None
 M.extract = _extract
-import ritocchi, sigle, salti, finali, json, homr.staff_parsing as SP
+import ritocchi, alterazioni, sigle, salti, finali, json, homr.staff_parsing as SP
 _pagina = sigle.Pagina(); _lettore = _scritte = _mano = None
 ritocchi.installa(M, SP, _pagina)
+alterazioni.installa(SP, lambda: alterazioni.da_sessione(ortshim.InferenceSession('alterazioni.onnx')))
 _uno = SP.parse_staff_tromr
 def _conta(*a, **k): js.contaRigo(); return _uno(*a, **k)
 SP.parse_staff_tromr = _conta
@@ -84,7 +85,7 @@ def intero(x):
 def leggi(prima, mano=False):
     global _times
     if prima: _times = None; ritocchi.azzera()
-    ritocchi.pagina()
+    ritocchi.pagina(); alterazioni.stato['acceso'] = mano  # addestrato sulla scrittura a mano: gli stampati non li tocca
     c = M.ProcessingConfig(False, False, False, False, -1, False, False, False, False)
     f = M.process_image('/home/pyodide/foto.jpg', c, XmlGeneratorArguments(None, None, None), _times)
     _times = M.last_time_signatures(ET.parse(f).getroot())

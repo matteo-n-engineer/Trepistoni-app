@@ -50,5 +50,12 @@
   ],
   "size": 10708566,
   "mano": true
+ },
+ "alterazioni.onnx": {
+  "parts": [
+   "alterazioni-1.onnx"
+  ],
+  "size": 638928,
+  "mano": true
  }
 }
