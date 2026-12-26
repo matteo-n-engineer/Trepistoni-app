@@ -1,7 +1,7 @@
 # Salti scritti intorno ai righi: D.C., D.S., Fine, Coda, "3x" e i simboli di Segno e Coda. Le scritte le legge lo stesso
 # lettore delle sigle, ma qui valgono solo le parole di questo elenco; i simboli si riconoscono dalla sagoma.
 import re, base64, difflib, math, cv2, numpy as np
-import sigle
+import sigle, velocita
 def _elenco():
     P = {}
     def metti(cosa, *w):
@@ -119,6 +119,10 @@ def leggi(S, pag, eco=None):
         if alto < 1.6 * u: continue
         x = list(xs); t = list(tops); s = float(np.polyfit(x, t, 1)[0]); x.insert(0, x[0] - 5 * u); t.insert(0, t[0] - 5 * u * s)  # il Segno puo' stare a sinistra del rigo
         f, x0 = sigle.fascia(pag.im, x, [v - .15 * u for v in t], u, alto)
+        if j < len(R):  # la velocita' sta sempre sopra il suo rigo; sul primo puo' stare piu' in alto, accanto al titolo
+            su = max(alto, min(14 * u, min(t) - 2)) if p is None else alto; g, gx = (f, x0) if su == alto else sigle.fascia(pag.im, x, [v - .15 * u for v in t], u, su)
+            for o in velocita.cerca(S.L, g, gx, u):
+                r['salti'].append(o); cop = np.interp(o['x'], x, t) - su - .15 * u; cancella.append((max(0, int(cop + o['y'] - .2 * u)), int(cop + o['y1'] + .2 * u), max(0, int(o['x'] - .2 * u)), int(o['x1'] + .2 * u)))
         for o in cerca(S, f, x0, u, eco, p is not None):
             if o['cosa'][0] == 'sez' and (j == len(R) or min(abs(o['x'] - v) for v in [r['x'][0], *r['bar']]) > 3 * u): continue  # "solo" in mezzo a una battuta e' un'indicazione, non una sezione
             sotto = j == len(R) or p is not None and (o['y'] + o['y1']) / 2 < alto * .5 - (1.2 * u if o['cosa'][0] in ('sg', 'co', 'x', 'cd') else 0)
@@ -137,6 +141,7 @@ def _testo(o):
     k = o['cosa']; W = lambda s: f'<direction data-foto="1" placement="above"><direction-type><words>{s}</words></direction-type></direction>'
     if k[0] in ('DC', 'DS'): return W(('D.C.' if k[0] == 'DC' else 'D.S.') + {'fine': ' al Fine', 'coda': ' al Coda'}.get(k[1], ''))
     if k[0] == 'sez': return f'<direction data-foto="1" placement="above"><direction-type><rehearsal>{k[1]}</rehearsal></direction-type></direction>'
+    if k[0] == 'bpm': return velocita.testo(o)
     if k[0] == 'x': return W(f'{k[1]}x')
     if k[0] in ('sg', 'co'): return f'<direction data-foto="1"' + (' data-inizio="1"' if o.get('inizio') else '') + f' placement="above"><direction-type>{"<segno/>" if k[0] == "sg" else "<coda/>"}</direction-type></direction>'
     return W({'fi': 'Fine', 'tc': 'To Coda', 'cd': 'Coda'}[k[0]])

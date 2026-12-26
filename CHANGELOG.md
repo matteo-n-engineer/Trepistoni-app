@@ -2,6 +2,9 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.34.0 (2026-12-26)
+- Dalle foto e dai PDF scansionati si legge anche la velocità scritta sul foglio (♩ = 208): il brano parte da lì invece che da 90
+
 ## 0.33.1 (2026-12-26)
 - Foto degli stampati: non si perdono più battute nei righi vuoti della griglia dei soli, accordi giusti anche quando una nota li tocca, ritagli senza pezzi dei righi vicini
 - Accordi dalle foto: la parentesi di "A7(b9)" non diventa più un C
