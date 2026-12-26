@@ -2,6 +2,10 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.30.1 (2026-12-26)
+- Si leggono gli accordi scritti col più, come E♭7+4 ed E7+9, e la base li suona
+- Meno scritte scambiate per accordi
+
 ## 0.30.0 (2026-12-26)
 - Foto di fogli scritti a mano: diesis, bemolli e bequadri letti meglio, con la casella «Scritto a mano o fakebook»
 

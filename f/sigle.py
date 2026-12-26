@@ -2,10 +2,11 @@
 # solo combinazioni che sono accordi: cosi' una macchia o un titolo non diventano musica.
 import cv2, numpy as np, math, re
 ALT = ['b5', '#5', 'b9', '#9', '#11', 'b13']
+PIU = ['7+4', '7+5', '7+9', '7+11', '7b9+4', 'Δ+4', 'Δ+11']  # c'e' chi il diesis lo scrive +
 QUAL = ['', 'm', '-', 'min', 'mi', '+', 'aug', 'o', 'o7', 'dim', 'dim7', 'ø', 'ø7', '5', '6', '69', '6/9', 'add9', 'maj7', 'Maj7', 'ma7', 'M7', 'maj9', 'Δ', 'Δ7', 'Δ9',
         '7', '9', '11', '13', 'sus', 'sus4', 'sus2', '7sus', '7sus4', '9sus4', '13sus4', '7alt', '+7', '7+', 'aug7'] + \
        [m + s for m in ('m', '-', 'min', 'mi') for s in ('6', '7', '9', '11', '69', '7b5', '7(b5)', 'maj7', '(maj7)', 'Δ')] + \
-       [d + a for d in ('7', '9', '13') for a in ALT] + ['7(' + a + ')' for a in ALT] + ['7' + a + c for a in ('b9', '#9') for c in ('b5', '#5', '#11', 'b13')]
+       PIU + [d + a for d in ('7', '9', '13') for a in ALT] + ['7(' + a + ')' for a in ALT] + ['7' + a + c for a in ('b9', '#9') for c in ('b5', '#5', '#11', 'b13')]
 RADICI = [r + a for r in 'ABCDEFG' for a in ('', 'b', '#')]
 UGUALI = {'-': '-−–—', 'b': 'b♭', '#': '#♯', 'o': 'oO°º0', 'ø': 'øØ∅', 'Δ': 'Δ△∆', '+': '+', '(': '((', ')': '))'}
 
@@ -191,6 +192,7 @@ def leggi_fascia(L, im, xs, tops, u, sopra, eco=None):
         def tot(q):  # l'inchiostro lasciato fuori costa: se no "D" letta benissimo batterebbe "D7" letta bene
             preso = sum(e[1] - e[0] for e in k if any(s['x'] <= e[0] + x0 and e[1] + x0 <= s['x1'] for s in q))
             return sum((s['x1'] - s['x']) * (s['c'] + .8) for s in q) - .4 * (ink - preso)
+        if len(d) == 1 and t and d[0]['c'] > -.1 and t[0]['c'] < -.5 and len(d[0]['t']) >= len(t[0]['t']): return d  # accanto c'e' un segno di coda, o altro che non e' una sigla
         if t and not (len(d) > 1 and min(x['c'] for x in d) > -.35): return t  # si divide solo in due sigle lette bene tutte e due
         return t if t and tot(t) >= tot(d) else d
     q, lab, bordo = macchie(b, u); lab = np.pad(lab, m)
@@ -198,12 +200,21 @@ def leggi_fascia(L, im, xs, tops, u, sopra, eco=None):
     # due letture una sull'altra: la sigla e' una, quella piu' lunga. L'altra e' il numero di un finale, una corona o una scritta
     def sopra(s, t): return min(s['x1'], t['x1']) - max(s['x'], t['x']) > .6 * min(s['x1'] - s['x'], t['x1'] - t['x'])
     out = [s for i, s in enumerate(out) if not any(sopra(s, t) and (len(t['t']), t['c'], -j) > (len(s['t']), s['c'], -i) for j, t in enumerate(out) if j != i)]
-    # le sigle di un rigo stanno in fila: una letta male e tutta fuori dalla fila e' un pezzo di titolo ("BRIDGE")
+    # le sigle di un rigo stanno in fila: una letta male, o una lettera sola, tutta fuori dalla fila e' un pezzo di titolo ("BRIDGE")
     sicure = [s for s in out if s['c'] > -.2 and len(s['t']) > 1]
     if len(sicure) > 2:
         su, giu = float(np.median([s['y'] for s in sicure])), float(np.median([s['y'] + s['h'] * u for s in sicure]))
-        out = [s for s in out if s['c'] > -.4 or s['y'] < giu and s['y'] + s['h'] * u > su]
-    return sorted(out, key=lambda s: s['x'])
+        out = [s for s in out if s['c'] > -.4 and len(s['t']) > 1 or -(.6 * u if s['c'] > -.4 else 0) < min(giu - s['y'], s['y'] + s['h'] * u - su)]
+    out = [s for s in out if s['t'] != 'C' or s['h'] * u < 2.4 * (s['x1'] - s['x'])]  # una parentesi pare una C, ma e' stretta
+    return parole(sorted(out, key=lambda s: s['x']), u)
+
+def parole(q, u):
+    """Tre o piu' lettere sole attaccate sono una parola ("BRIDGE"), non accordi."""
+    g = []
+    for s in q:
+        if g and len(s['t']) == 1 and len(g[-1][-1]['t']) == 1 and s['x'] - g[-1][-1]['x1'] < 2.3 * u: g[-1].append(s)
+        else: g.append([s])
+    return [s for k in g if len(k) < 3 for s in k]
 
 def pagina_con_sigle(q):
     """Lettere di prova e macchie non fanno una pagina di accordi: ne servono almeno tre, su radici diverse."""
@@ -218,7 +229,7 @@ def armonia(t, off, dubbio, dove=None):
     if '/' in t[1:] and t.rsplit('/', 1)[1][:1] in tuple('ABCDEFG'): t, basso = t.rsplit('/', 1)
     def nota(tag, s): return f'<{tag}><{tag}-step>{s[0]}</{tag}-step>' + (f'<{tag}-alter>{ {"b": -1, "#": 1}[s[1]] }</{tag}-alter>' if len(s) > 1 else '') + f'</{tag}>'
     n = 2 if t[1:2] in ('b', '#') else 1; q = t[n:]
-    k = KIND.get(q) or ('dominant' if q[:1] in ('7', '9', '1') else 'minor-seventh' if q[:1] in ('m', '-') and 'a' not in q else 'other')
+    k = KIND.get(q) or ('dominant' if q[:1] in ('7', '9', '1') else 'major-seventh' if q[:1] == 'Δ' else 'minor-seventh' if q[:1] in ('m', '-') and 'a' not in q else 'other')
     return '<harmony' + (' data-dubbio="1"' if dubbio else '') + (f' data-riq="{dove}"' if dove else '') + '>' + nota('root', t[:n]) + f'<kind text="{q}">{k}</kind>' + (nota('bass', basso) if basso else '') + (f'<offset>{off}</offset>' if off else '') + '</harmony>'
 
 class Pagina:
@@ -230,7 +241,7 @@ class Pagina:
         tutte = []; ord_ = sorted(self.righe, key=lambda r: np.median(r['su']))
         for r in self.righe:
             j = ord_.index(r); u = r['u']; alto = 9 * u
-            if j: p = ord_[j - 1]; alto = min(alto, float(np.min(np.array(r['su']) - np.interp(r['x'], p['x'], p['giu']))) - 1.2 * u)
+            if j: p = ord_[j - 1]; vuoto = float(np.min(np.array(r['su']) - np.interp(r['x'], p['x'], p['giu']))); alto = min(alto, vuoto - (1.2 if vuoto > 5.5 * u else .6) * u)  # righi stretti: li' la sigla arriva quasi al rigo di sopra
             r['sigle'] = leggi_fascia(L, self.im, r['x'], r['su'], u, alto) if alto > 1.5 * u else []; tutte += r['sigle']
             for s in r['sigle']:  # il riquadro sulla pagina, col margine che vede il lettore: serve a ritagliare le sigle corrette
                 m = .28 * u; y = float(np.interp((s['x'] + s['x1']) / 2, r['x'], r['su'])) - int(alto) + s['y']; s['riq'] = (s['x'] - m, s['x1'] + m, y - m, y + s['h'] * u + m)
@@ -277,7 +288,7 @@ def scrivi(xml, pag, scala):
         C = _confini(r, len(vere), [min(x) if x else None for x in X], [max(x) if x else None for x in X])
         for k, m in enumerate(vere):
             d = re.findall(r'<divisions>(\d+)', m); div = int(d[-1]) if d else div; t = re.findall(r'<beats>(\d+)</beats><beat-type>(\d+)', m); bat = tuple(map(int, t[-1])) if t else bat
-            u = r['u']; q = [s for s in r['sigle'] if (C[k] - .9 * u if k else -1e9) <= s['x'] < (C[k + 1] - .9 * u if k < len(vere) - 1 else 1e9)]
+            u = r['u']; q = [s for s in r['sigle'] if sum(c - .9 * u <= s['x'] or c - 1.6 * u <= s['x'] and s['x'] + s['x1'] > 2 * c for c in C[1:-1]) == k]  # a cavallo della stanghetta: sta dove ne cade la meta' piu' grande
             if not q: continue
             tt = _tempi([max(0, min(1, (s['x'] - C[k]) / max(1, C[k + 1] - C[k]))) for s in q], bat[0]); p = m.find('<note')
             if p >= 0: vere[k] = m[:p] + ''.join(armonia(s['t'], int(round(b * 4 / bat[1] * div)), s['d'], ','.join(str(round(v * scala)) for v in s['riq'])) for s, b in zip(q, tt)) + m[p:]
