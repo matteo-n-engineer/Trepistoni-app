@@ -2,6 +2,9 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.27.0 (2026-12-26)
+- In Spartiti ogni brano ha il suo cestino: prima di cancellare chiede conferma, e avvisa se il report di addestramento non è ancora partito
+
 ## 0.26.1 (2026-12-26)
 - Corretto l'errore «Non è un file MusicXML che so leggere» sulle foto con righi di soli accordi o vuoti
 - Il semidiminuito (ø) non viene più scambiato per un diminuito
