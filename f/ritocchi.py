@@ -3,10 +3,11 @@
 #   Prima guardo se la chiave e' stampata davvero: se c'e' non tocco niente (puo' essere un cambio vero),
 #   se manca incollo l'ultima valida con la sua armatura e faccio rileggere, se non e' chiaro segno il rigo;
 # - righi vicini scambiati per un pianoforte.
-import re, cv2, numpy as np, ripeti, coerenza
+import re, cv2, numpy as np, ripeti, terzine, coerenza
 from collections import Counter
 from fractions import Fraction
 from homr.model import MultiStaff
+from homr.transformer import vocabulary as V
 from homr.transformer.vocabulary import EncodedSymbol, empty
 N = 'CDEFGAB'
 MEZZO = {'G': 4, 'F': 3, 'C': 0}  # nota della chiave, come gradino
@@ -326,8 +327,8 @@ def metri(voce):
         out.append(s)
     return out
 
-def installa(M, SP, pagina_sigle=None):
-    vero, leggi, immagine = M.parse_staffs, SP.parse_staff_tromr, SP.parse_staff_image
+def installa(M, SP, pagina_sigle=None, lettore=None):  # lettore: funzione che apre il lettore delle sigle quando serve
+    vero, leggi, immagine, togli = M.parse_staffs, SP.parse_staff_tromr, SP.parse_staff_image, V._fix_over_eager_tuplets
     def rigo_immagine(debug, index, staff, image, regions, config, page_to_input_image=None):
         q = immagine(debug, index, staff, image, regions, config, page_to_input_image)
         if pagina_sigle is not None and q and any(staff is t for t in stato.get('primi', [])):  # solo il rigo piu' alto di ogni sistema
@@ -337,6 +338,8 @@ def installa(M, SP, pagina_sigle=None):
     def uno(staff_image, staff, config):
         r = chiave(staff_image, staff, config)
         if not stato['singoli'] or not r: return r
+        try: terzine.segna(r, staff_image, [float(y) for y in staff.grid[0].y])
+        except Exception as e: print('Ricerca dei 3 saltata:', e)
         try: finte(r, staff_image, [float(y) for y in staff.grid[0].y])
         except Exception as e: print('Stanghette finte saltate:', e)
         try: r = ripeti.spesse(list(r), staff_image, [float(y) for y in staff.grid[0].y])
@@ -422,6 +425,11 @@ def installa(M, SP, pagina_sigle=None):
         stato['primi'] = [r.staffs[0] for r in righi]; print('Righi da leggere:', sum(len(r.staffs) for r in righi))
         if pagina_sigle is not None: pagina_sigle.nuova()
         return [metri(pause(v)) for v in vero(debug, righi, image, *a, **k)] if stato['singoli'] else vero(debug, righi, image, *a, **k)
+    def terzine_giuste(accordi):
+        if not stato['singoli']: return togli(accordi)
+        try: return terzine.cura(accordi, togli, lettore() if lettore else None)
+        except Exception as e: print('Terzine saltate:', e); return togli(accordi)
+    V._fix_over_eager_tuplets = terzine_giuste
     def insieme(debug, righi, image, *a, **k):
         voci = parse(debug, righi, image, *a, **k)
         if not stato['singoli']: return voci

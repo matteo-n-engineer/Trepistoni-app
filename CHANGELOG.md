@@ -2,6 +2,9 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.31.0 (2026-12-26)
+- Le terzine si leggono molto più spesso: l'app cerca il 3 sul foglio
+
 ## 0.30.2 (2026-12-26)
 - Se nella foto si vede il tavolo intorno al foglio, i ritagli del report di addestramento prendono l'accordo e il rigo giusti
 

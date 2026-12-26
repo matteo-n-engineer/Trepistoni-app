@@ -38,7 +38,7 @@ async function prep(){const T1=performance.now();
   await py.loadPackage(['numpy','opencv-python','pillow','typing-extensions'],{messageCallback(){}});
   py.unpackArchive(await get(B+'homr.zip'),'zip',{extractDir:py.runPython('import site;site.getsitepackages()[0]')});
   py.FS.writeFile('/home/pyodide/ortshim.py',new Uint8Array(await get(B+'ortshim.py'+VER)));
-  for(const f of['ripeti.py','ritocchi.py','sigle.py','salti.py','finali.py','coerenza.py','alterazioni.py','sigle.json','segni.json'])py.FS.writeFile('/home/pyodide/'+f,new Uint8Array(await get(B+f+VER)));
+  for(const f of['ripeti.py','terzine.py','ritocchi.py','sigle.py','salti.py','finali.py','coerenza.py','alterazioni.py','sigle.json','segni.json'])py.FS.writeFile('/home/pyodide/'+f,new Uint8Array(await get(B+f+VER)));
   await py.runPythonAsync(`
 import sys,types
 sys.path.insert(0,'/home/pyodide')
@@ -66,7 +66,13 @@ def _extract(im, *a, **k):
 M.extract = _extract
 import ritocchi, alterazioni, sigle, salti, finali, json, homr.staff_parsing as SP
 _pagina = sigle.Pagina(); _lettore = _scritte = _mano = None
-ritocchi.installa(M, SP, _pagina)
+def _apri():
+    global _lettore, _scritte
+    if _lettore is None:
+        t = json.load(open('/home/pyodide/sigle.json')); L = sigle.Lettore(ortshim.InferenceSession('sigle.onnx'), t)
+        _scritte = salti.Scritte(L, t, json.load(open('/home/pyodide/segni.json'))); _lettore = L
+    return _lettore
+ritocchi.installa(M, SP, _pagina, _apri)
 alterazioni.installa(SP, lambda: alterazioni.da_sessione(ortshim.InferenceSession('alterazioni.onnx')))
 _uno = SP.parse_staff_tromr
 def _conta(*a, **k): js.contaRigo(); return _uno(*a, **k)
@@ -90,10 +96,8 @@ def leggi(prima, mano=False):
     f = M.process_image('/home/pyodide/foto.jpg', c, XmlGeneratorArguments(None, None, None), _times)
     _times = M.last_time_signatures(ET.parse(f).getroot())
     x = ritocchi.segna(open(f).read())
-    global _lettore, _scritte
     try:
-        js.dici('Cerco salti e accordi'); t = json.load(open('/home/pyodide/sigle.json'))
-        if _lettore is None: _lettore = sigle.Lettore(ortshim.InferenceSession('sigle.onnx'), t); _scritte = salti.Scritte(_lettore, t, json.load(open('/home/pyodide/segni.json')))
+        js.dici('Cerco salti e accordi'); _apri()
         if salti.leggi(_scritte, _pagina): x = intero(salti.scrivi(x, _pagina, ritocchi.stato['scala']))
     except Exception as e: print('Salti saltati:', e)
     try:
