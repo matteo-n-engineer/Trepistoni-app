@@ -2,7 +2,7 @@
 import {loadPyodide} from './py/pyodide.mjs';
 import * as ort from './ort/ort.wasm.min.mjs';
 const VER=new URL(import.meta.url).search,st={},B=new URL('./',import.meta.url).href,say=(k,v)=>postMessage({[k]:v}),of=self.fetch.bind(self);
-let got=0,need=0,MAN,py,rigo=0,seg=0,nseg=0,last='',lite=false,H=[],WB;
+let got=0,need=0,MAN,py,rigo=0,seg=0,nseg=0,last='',lite=false,mano=false,H=[],WB;
 // tutto passa da qui: conta i byte e tiene una copia sul telefono per la volta dopo
 async function get(u){
   let c=null;try{c=await caches.open('foto-1');const h=await c.match(u);if(h){const b=await h.arrayBuffer();got+=b.byteLength;say('dl',[got,need]);return b}}catch{c=null}
@@ -30,7 +30,7 @@ self.closeModel=s=>s.release();
 self.runModel=async(s,f)=>{const t=performance.now();if(s._n==='encoder')say('stage','Leggo le note, rigo '+(++rigo));const r=await s.run(f);tick(s._n,t);return r};
 const log=x=>{last=x;const m=x.match(/^Found (\d+) staffs/);if(m)say('righi',+m[1]);if(/Error|Traceback|Accordi/.test(x)){say('log',x);console.log(x)}};
 async function prep(){const T1=performance.now();
-  MAN=await(await of(B+'modelli.json')).json();need=Object.values(MAN).reduce((s,m)=>s+m.size,0)+57e6;
+  MAN=await(await of(B+'modelli.json')).json();need=Object.values(MAN).reduce((s,m)=>s+(m.mano&&!mano?0:m.size),0)+57e6;
   say('stage','Scarico il lettore');ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||1):1;
   ort.env.wasm.wasmPaths={mjs:B+'ort/ort-wasm-simd-threaded.mjs'};WB=ort.env.wasm.wasmBinary=await get(B+'ort/ort-wasm-simd-threaded.wasm');
   py=await loadPyodide({indexURL:B+'py/',stdout:log,stderr:log});
@@ -64,10 +64,17 @@ def _extract(im, *a, **k):
         js.segStop(); SG._segnet_inference = None
 M.extract = _extract
 import ritocchi, sigle, salti, json, homr.staff_parsing as SP
-_pagina = sigle.Pagina(); _lettore = _scritte = None
+_pagina = sigle.Pagina(); _lettore = _scritte = _mano = None
 ritocchi.installa(M, SP, _pagina)
 _times = None
-def leggi(prima):
+def lettore_sigle(mano):
+    """Per i fogli a mano c'e' un lettore addestrato apposta; se non si apre, resta quello di sempre."""
+    global _mano
+    if mano and _mano is None:
+        try: _mano = sigle.Lettore(ortshim.InferenceSession('sigle-mano.onnx'), json.load(open('/home/pyodide/sigle.json')))
+        except Exception as e: print('Error, lettore a mano saltato:', e)
+    return _mano if mano and _mano is not None else _lettore
+def leggi(prima, mano=False):
     global _times
     if prima: _times = None; ritocchi.azzera()
     ritocchi.pagina()
@@ -82,13 +89,13 @@ def leggi(prima):
         if salti.leggi(_scritte, _pagina): x = salti.scrivi(x, _pagina, ritocchi.stato['scala'])
     except Exception as e: print('Salti saltati:', e)
     try:  # gli accordi sono un di piu': se qui va storto qualcosa, le note restano
-        if _pagina.leggi(_lettore): x = sigle.scrivi(x, _pagina, ritocchi.stato['scala'])
+        if _pagina.leggi(lettore_sigle(mano)): x = sigle.scrivi(x, _pagina, ritocchi.stato['scala'])
     except Exception as e: print('Accordi saltati:', e)
     return x
 `);st['avvio']=performance.now()-T1}
 onmessage=async e=>{let xml=null,err=null;const t=performance.now();for(const k in st)delete st[k];got=0;try{
-  if(!py)await prep();rigo=seg=0;lite=!!e.data.lite;py.FS.writeFile('/home/pyodide/foto.jpg',new Uint8Array(e.data.foto));say('stage','Guardo la foto');
-  const l=performance.now();xml=await py.runPythonAsync(e.data.prima===false?'leggi(False)':'leggi(True)');st['lettura']=performance.now()-l}
+  mano=!!e.data.mano;if(!py)await prep();rigo=seg=0;lite=!!e.data.lite;py.FS.writeFile('/home/pyodide/foto.jpg',new Uint8Array(e.data.foto));say('stage','Guardo la foto');
+  const l=performance.now();xml=await py.runPythonAsync(`leggi(${e.data.prima===false?'False':'True'}, ${mano?'True':'False'})`);st['lettura']=performance.now()-l}
   catch(x){err=String(x.message||x).trim().split('\n').slice(-4).join('\n')||last}
   const r={};for(const k in st)r[k]=Math.round(st[k]/100)/10;
   postMessage({fine:{xml,err,ultimo:last,tempi:r,totale:Math.round((performance.now()-t)/100)/10,thread:ort.env.wasm.numThreads,mb:Math.round(got/1e6)}})};

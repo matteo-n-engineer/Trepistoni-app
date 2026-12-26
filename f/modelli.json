@@ -43,5 +43,12 @@
    "m/sigle-0.onnx"
   ],
   "size": 21234383
+ },
+ "sigle-mano.onnx": {
+  "parts": [
+   "m/sigle-mano-0.onnx"
+  ],
+  "size": 10708566,
+  "mano": true
  }
 }
