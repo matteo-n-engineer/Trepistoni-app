@@ -196,7 +196,11 @@ def ritaglia(im, k, armatura):
         # segni piu' larghi del solito: ne ho presi tutti?
         presi = sum(max(1, round((min(t[1], e) - t[0]) / u / 1.1)) for t in dopo if t[0] < e)
         for t in dopo:
-            if t[0] < e - 1: continue
+            if t[0] < e - 1:
+                while presi < abs(armatura) and t[1] - e > .5 * u:  # due segni quasi attaccati fanno un gruppo solo: prendo anche il prossimo
+                    e = min(t[1], e + int(.6 * u)); presi += 1
+                    while e < t[1] and pieno[e]: e += 1
+                continue
             if presi >= abs(armatura) or t[0] - e > .9 * u or t[1] - t[0] > 1.5 * u: break
             e = t[1]; presi += 1
     return im[:, min(k['x0'], a):e + max(2, int(.35 * u))].copy(), (k['y0'], k['y0'] + 4 * u)

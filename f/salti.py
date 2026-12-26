@@ -13,6 +13,7 @@ def _elenco():
             for d in ('al Coda', 'AL CODA', 'Al Coda', 'al coda', 'e poi Coda', 'alla Coda'): metti((s, 'coda'), f + d)
             for d in ('al', 'AL'): metti((s, 'al'), f + d)  # "D.S. al" e poi il simbolo
     metti(('fi',), 'Fine', 'FINE', 'Fine.', '(Fine)'); metti(('tc',), 'To Coda', 'TO CODA', 'To coda', 'al Coda', 'AL CODA', 'Al Coda', 'alla Coda'); metti(('to',), 'To', 'TO'); metti(('cd',), 'Coda', 'CODA')
+    metti(('sez', 'Solo'), 'SOLOS', 'Solos', 'SOLO', 'Solo'); metti(('sez', 'Bridge'), 'BRIDGE', 'Bridge')  # una scritta sopra una stanghetta apre una sezione
     for n in '23456789': metti(('x', int(n)), n + 'x', n + 'X')
     return P
 PAROLE = _elenco(); PICCOLE = {}
@@ -119,8 +120,9 @@ def leggi(S, pag, eco=None):
         x = list(xs); t = list(tops); s = float(np.polyfit(x, t, 1)[0]); x.insert(0, x[0] - 5 * u); t.insert(0, t[0] - 5 * u * s)  # il Segno puo' stare a sinistra del rigo
         f, x0 = sigle.fascia(pag.im, x, [v - .15 * u for v in t], u, alto)
         for o in cerca(S, f, x0, u, eco, p is not None):
+            if o['cosa'][0] == 'sez' and (j == len(R) or min(abs(o['x'] - v) for v in [r['x'][0], *r['bar']]) > 3 * u): continue  # "solo" in mezzo a una battuta e' un'indicazione, non una sezione
             sotto = j == len(R) or p is not None and (o['y'] + o['y1']) / 2 < alto * .5 - (1.2 * u if o['cosa'][0] in ('sg', 'co', 'x', 'cd') else 0)
-            if j < len(R) and o['cosa'][0] in ('co', 'cd') and o['x'] < r['x'][0] + 3 * u: sotto = False  # la Coda comincia a capo: il simbolo in testa e' del rigo che segue
+            if j < len(R) and o['cosa'][0] in ('co', 'cd') and o['x'] < r['x'][0] + 3 * u or o['cosa'][0] == 'sez': sotto = False  # la Coda comincia a capo: il simbolo in testa e' del rigo che segue
             (r if j == len(R) else p if sotto else r)['salti'].append(o)
             cop = np.interp(o['x'], x, t) - alto - .15 * u; a, b = int(cop + o['y'] - .3 * u), int(cop + o['y1'] + .3 * u); cancella.append((max(0, a), b, max(0, int(o['x'] - .2 * u)), int(o['x1'] + .2 * u)))
     tutti = [o for r in R for o in r['salti']]; coda = any(o['cosa'][0] in ('co', 'cd', 'tc') for o in tutti)
@@ -133,6 +135,7 @@ def leggi(S, pag, eco=None):
 def _testo(o):
     k = o['cosa']; W = lambda s: f'<direction data-foto="1" placement="above"><direction-type><words>{s}</words></direction-type></direction>'
     if k[0] in ('DC', 'DS'): return W(('D.C.' if k[0] == 'DC' else 'D.S.') + {'fine': ' al Fine', 'coda': ' al Coda'}.get(k[1], ''))
+    if k[0] == 'sez': return f'<direction data-foto="1" placement="above"><direction-type><rehearsal>{k[1]}</rehearsal></direction-type></direction>'
     if k[0] == 'x': return W(f'{k[1]}x')
     if k[0] in ('sg', 'co'): return f'<direction data-foto="1"' + (' data-inizio="1"' if o.get('inizio') else '') + f' placement="above"><direction-type>{"<segno/>" if k[0] == "sg" else "<coda/>"}</direction-type></direction>'
     return W({'fi': 'Fine', 'tc': 'To Coda', 'cd': 'Coda'}[k[0]])

@@ -20,7 +20,11 @@ class Lettore:
         self.car = {c: [ix[x] for x in UGUALI.get(c, c) if x in ix] for c in usati}
         self.sim = {c: [ix[x] for x in SIMILI.get(c, '') if x in ix] for c in usati}
         self.min = {c: [ix[x] for x in (c, c.lower()) if x in ix] for c in 'ABCDEFG'}
+        self.per = {i: c for c, i in ix.items() if len(c) == 1 and ord(c) < 128}
         self.tr = self._trie()
+    def libera(self, im):
+        """Quello che si legge senza nessuna grammatica: serve per le lettere delle sezioni e per i numeri."""
+        k = self.prob(im).argmax(axis=1); return ''.join(self.per.get(int(c), '?') for i, c in enumerate(k) if c and (i == 0 or c != k[i - 1])).strip()
     def _trie(self):
         t = {}
         def metti(p):
@@ -101,6 +105,20 @@ def macchie(b, u):
     bordo = [i for i, (x, y, w, h, a) in enumerate(st) if i and (y + h >= H - 1 or y <= 1)]
     return sorted(q), lab, bordo
 
+def cornici(q, lab, u):
+    """Le lettere delle sezioni stanno in un riquadro stampato: (macchia della cornice, macchie che ci stanno dentro)."""
+    out = []
+    for c in q:
+        x, z, y, g, i = c; w, h = z - x, g - y
+        if not (1.5 * u < w < 4.8 * u and 1.5 * u < h < 4 * u): continue
+        m = lab[y:g, x:z] == i; b = max(2, int(.3 * u))  # i quattro lati pieni, e in mezzo niente di attaccato
+        lati = (m[:b].any(axis=0).mean(), m[-b:].any(axis=0).mean(), m[:, :b].any(axis=1).mean(), m[:, -b:].any(axis=1).mean())
+        d = int(.5 * u)
+        if min(lati) < .9 or m[d:-d, d:-d].mean() > .02: continue
+        d = [k for k in q if k is not c and k[0] >= x and k[1] <= z and k[2] >= y and k[3] <= g]
+        if d: out.append((c, d))
+    return out
+
 def arioso(p, k, a, s, m, u, passo, largo=1.0):
     """La stessa sigla con le lettere distanziate: un 7 appiccicato al bemolle cosi' si vede."""
     k = sorted(k); g = []
@@ -152,7 +170,7 @@ def spezza(p, u):
         out.append(cv2.copyMakeBorder(q, m, m, m, m, cv2.BORDER_CONSTANT, value=255))
     return out
 
-def leggi_fascia(L, im, xs, tops, u, sopra, eco=None):
+def leggi_fascia(L, im, xs, tops, u, sopra, eco=None, lettere=None):
     f, x0 = fascia(im, xs, tops, u, sopra); f = np.clip(f, 0, 255).astype(np.uint8)
     b = cv2.adaptiveThreshold(f, 1, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, int(4 * u) | 1, 18); out = []
     m = int(.28 * u); P = cv2.copyMakeBorder(f, m, m, m, m, cv2.BORDER_REPLICATE)
@@ -186,7 +204,12 @@ def leggi_fascia(L, im, xs, tops, u, sopra, eco=None):
         """Tutto insieme se si legge bene, se no si taglia nel vuoto piu' largo e si tiene la lettura migliore."""
         t = leggi(k)
         if t and t[0]['c'] > -.35 or len(k) < 2: return t
-        k = sorted(k); fine = np.maximum.accumulate([c[1] for c in k]); v = [k[i + 1][0] - fine[i] for i in range(len(k) - 1)]; i = int(np.argmax(v))
+        k = sorted(k)
+        for resto, via in ((k[:-1], k[-1]), (k[1:], k[0])):  # il 3 di una terzina attaccato alla sigla
+            if .8 * u < via[3] - via[2] < 2.2 * u and .4 * u < via[1] - via[0] < 1.6 * u and L.libera(pulito([via], *riq([via]))) == '3':
+                d = leggi(resto)
+                if d and d[0]['c'] > -.35: return d
+        fine = np.maximum.accumulate([c[1] for c in k]); v = [k[i + 1][0] - fine[i] for i in range(len(k) - 1)]; i = int(np.argmax(v))
         if v[i] < .1 * u: return t
         d = scegli(k[:i + 1]) + scegli(k[i + 1:]); ink = sum(e[1] - e[0] for e in k)
         def tot(q):  # l'inchiostro lasciato fuori costa: se no "D" letta benissimo batterebbe "D7" letta bene
@@ -196,6 +219,9 @@ def leggi_fascia(L, im, xs, tops, u, sopra, eco=None):
         if t and not (len(d) > 1 and min(x['c'] for x in d) > -.35): return t  # si divide solo in due sigle lette bene tutte e due
         return t if t and tot(t) >= tot(d) else d
     q, lab, bordo = macchie(b, u); lab = np.pad(lab, m)
+    for c, d in cornici(q, lab[m:, m:], u):
+        a, z, s, g = riq(d); t = L.libera(pulito(d, a, z, s, g)); q = [k for k in q if k is not c and k not in d]
+        if lettere is not None and re.fullmatch('[A-Z][0-9]?|[0-9]{1,3}', t): lettere.append(dict(x=c[0] + x0, x1=c[1] + x0, t=t))
     for k in gruppi(q, u): out += scegli(k)
     # due letture una sull'altra: la sigla e' una, quella piu' lunga. L'altra e' il numero di un finale, una corona o una scritta
     def sopra(s, t): return min(s['x1'], t['x1']) - max(s['x'], t['x']) > .6 * min(s['x1'] - s['x'], t['x1'] - t['x'])
@@ -232,17 +258,35 @@ def armonia(t, off, dubbio, dove=None):
     k = KIND.get(q) or ('dominant' if q[:1] in ('7', '9', '1') else 'major-seventh' if q[:1] == 'Δ' else 'minor-seventh' if q[:1] in ('m', '-') and 'a' not in q else 'other')
     return '<harmony' + (' data-dubbio="1"' if dubbio else '') + (f' data-riq="{dove}"' if dove else '') + '>' + nota('root', t[:n]) + f'<kind text="{q}">{k}</kind>' + (nota('bass', basso) if basso else '') + (f'<offset>{off}</offset>' if off else '') + '</harmony>'
 
+def stanghette(im, r):
+    """Le stanghette cercate sull'immagine: alte quanto il rigo, senza testa attaccata. Servono quando quelle di homr non tornano."""
+    g = im if im.ndim == 2 else im[:, :, 0]; u = r['u']; X = np.arange(int(r['x'][0]), int(r['x'][-1]), dtype=np.float32); n = int(round(6 * u))
+    su, giu = (np.interp(X, r['x'], r[k]).astype(np.float32) for k in ('su', 'giu')); k = (np.arange(n, dtype=np.float32)[:, None] / u - 1) / 4  # un rigo raddrizzato, con uno spazio sopra e uno sotto
+    f = cv2.remap(g, np.repeat(X[None], n, axis=0), su[None] + k * (giu - su)[None], cv2.INTER_LINEAR, borderValue=255).astype(np.uint8)
+    b = cv2.dilate(cv2.adaptiveThreshold(f, 1, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, int(5 * u) | 1, 18), np.ones((1, 3), np.uint8)); i = int(round(u))
+    pieno = b[i:n - i].mean(axis=0) > .95; fuori = (b[:int(.6 * u)].mean(axis=0) > .8) | (b[n - int(.6 * u):].mean(axis=0) > .8); out = []; x = 0
+    def testa(c):  # accanto al gambo c'e' una macchia piu' alta di una riga
+        q = c.all(axis=1) if c.shape[1] else np.zeros(1, bool); return cv2.erode(q.astype(np.uint8)[:, None], np.ones((max(3, int(.4 * u)), 1), np.uint8), borderValue=0).any()
+    w = max(2, int(.25 * u))
+    while x < len(X):
+        if not pieno[x]: x += 1; continue
+        z = x
+        while z < len(X) and pieno[z]: z += 1
+        if z - x < .9 * u and not fuori[x:z].any() and not testa(b[:, max(0, x - w):x]) and not testa(b[:, z:z + w]): out.append(float(X[x] + X[z - 1]) / 2)
+        x = z
+    return out
+
 class Pagina:
     def __init__(self): self.righe = []; self.im = None; self.dx = self.dy = 0.  # quanto bordo e' stato tolto dalla foto, a sinistra e in alto
     def nuova(self): self.__init__()
     def rigo(self, im, staff, bars):
-        self.im = im; g = staff.grid; self.righe.append(dict(x=[float(p.x) for p in g], su=[float(p.y[0]) for p in g], giu=[float(p.y[-1]) for p in g], u=float(staff.average_unit_size), bar=sorted(bars)))
+        self.im = im; g = staff.grid; self.righe.append(dict(x=[float(p.x) for p in g], su=[float(p.y[0]) for p in g], giu=[float(p.y[-1]) for p in g], u=float(staff.average_unit_size), bar=sorted(bars))); self.righe[-1]['viste'] = stanghette(im, self.righe[-1])
     def leggi(self, L):
         tutte = []; ord_ = sorted(self.righe, key=lambda r: np.median(r['su']))
         for r in self.righe:
             j = ord_.index(r); u = r['u']; alto = 9 * u
-            if j: p = ord_[j - 1]; vuoto = float(np.min(np.array(r['su']) - np.interp(r['x'], p['x'], p['giu']))); alto = min(alto, vuoto - (1.2 if vuoto > 5.5 * u else .6) * u)  # righi stretti: li' la sigla arriva quasi al rigo di sopra
-            r['sigle'] = leggi_fascia(L, self.im, r['x'], r['su'], u, alto) if alto > 1.5 * u else []; tutte += r['sigle']
+            if j: p = ord_[j - 1]; vuoto = float(np.min(np.array(r['su']) - np.interp(r['x'], p['x'], p['giu']))); alto = min(alto, vuoto - (1.2 if vuoto > 5.5 * u else .2) * u)  # righi stretti: li' la sigla arriva quasi al rigo di sopra
+            r['lettere'] = []; r['sigle'] = leggi_fascia(L, self.im, r['x'], r['su'], u, alto, lettere=r['lettere']) if alto > 1.5 * u else []; tutte += r['sigle']
             for s in r['sigle']:  # il riquadro sulla pagina, col margine che vede il lettore: serve a ritagliare le sigle corrette
                 m = .28 * u; y = float(np.interp((s['x'] + s['x1']) / 2, r['x'], r['su'])) - int(alto) + s['y']; s['riq'] = (s['x'] - m, s['x1'] + m, y - m, y + s['h'] * u + m)
         if len(tutte) >= 6:  # una lettera sola molto piu' piccola delle altre sigle e' un 3 di terzina o una macchia
@@ -253,28 +297,65 @@ class Pagina:
             for r in self.righe: r['sigle'] = []
         return sum(len(r['sigle']) for r in self.righe)
 
-def _confini(r, n, primi, ultimi):
-    """Le n-1 stanghette tra le battute del rigo: quelle viste, o a meta' strada tra le note se non tornano."""
+def _divise(r, n, primi, ultimi, da='bar'):
+    """Le stanghette viste in mezzo al rigo. Una doppia vale una."""
     u = r['u']; x0, x1 = r['x'][0], r['x'][-1]; B = []
-    for b in r['bar']:
+    for b in r.get(da, ()):
         if b < x0 + 2.2 * u or b > x1 - 1.6 * u: continue
         if B and b - B[-1] < 1.6 * u: B[-1] = b
         else: B.append(b)
     if len(B) == n > 1 and B[0] < x0 + 15 * u and None not in primi and B[0] < primi[0] + .5 * u:
         # il ritornello che si apre subito dopo la chiave non divide due battute, se le altre stanghette vanno d'accordo con le note
         if all(primi[i] + 3 * u < b < ultimi[i + 1] for i, b in enumerate(B[1:])): B = B[1:]
-    if len(B) == n - 1: return [x0] + B + [x1]
+    return B
+
+def _tornano(r, n, primi, ultimi):
+    """Le n-1 stanghette del rigo, se sono state viste proprio tutte: da homr o, se no, cercandole sull'immagine."""
+    for da in ('bar', 'viste'):
+        B = _divise(r, n, primi, ultimi, da); mie = mie if da == 'viste' else B
+        if len(B) == n - 1 and all(any(abs(a - b) < .6 * r['u'] for b in B) for a in mie): return B  # sull'immagine se ne possono vedere di piu', non altre
+    return None
+
+def _daccordo(r, C):
+    """homr e l'immagine vedono le stesse stanghette, e sono proprio quelle dei confini."""
+    vicine = lambda L, c: any(abs(b - c) < .5 * r['u'] for b in L); dentro = [b for b in r['bar'] + r.get('viste', []) if C[0] + 2.2 * r['u'] < b < C[-1] - 1.6 * r['u']]
+    return all(vicine(r['bar'], c) and vicine(r.get('viste', ()), c) for c in C[1:-1]) and all(any(abs(b - c) < 1.6 * r['u'] for c in C[1:-1]) for b in dentro)
+
+def _confini(r, n, primi, ultimi):
+    """Le n-1 stanghette tra le battute del rigo: quelle viste, o a meta' strada tra le note se non tornano."""
+    u = r['u']; x0, x1 = r['x'][0], r['x'][-1]; B = _tornano(r, n, primi, ultimi)
+    if B is not None: return [x0] + B + [x1]
+    B = _divise(r, n, primi, ultimi)
     out = [x0]
     for i in range(n - 1):
         a = ultimi[i] if ultimi[i] is not None else out[-1]; z = primi[i + 1] if primi[i + 1] is not None else a + (x1 - a) / (n - i)
         c = [b for b in B if a - .8 * u <= b <= z + 1.5 * u and b > out[-1]]; out.append(c[-1] if c else max(out[-1] + u, (a + z) / 2))
     return out + [x1]
 
-def _tempi(f, battiti):
-    """Posizioni lungo la battuta (0-1) -> tempi. Una sigla sola sta sul primo, due in quattro stanno su primo e terzo."""
+def _attacchi(m, x, div, unita):
+    """Le note di una battuta: (x sulla pagina, tempo su cui comincia). Vuoto se le x non sono in ordine: allora non c'e' da fidarsi."""
+    out = []; t = 0
+    for n in re.findall(r'<note.*?</note>', m.split('<backup>')[0], re.S):
+        p = re.search(r'imgpos: (-?\d+),', n); d = re.search(r'<duration>(\d+)', n)
+        if '<chord' in n or not d: continue
+        if p: out.append((x(int(p[1])), t / div * unita / 4))
+        t += int(d[1])
+    return out if all(a[0] < b[0] for a, b in zip(out, out[1:])) else []
+
+def _sulla_nota(t, q, f, note, u):
+    """Una sigla in fondo alla battuta spesso anticipa quella dopo, anche in levare: se e' scritta sopra una nota, vale il tempo di quella."""
+    for i, s in enumerate(q):
+        if f[i] < .68 or not note: continue
+        c = (s['x'] + s['x1']) / 2; x, quando = min(note, key=lambda n: min(abs(n[0] - c), abs(n[0] - s['x'] - .5 * u)))
+        if min(abs(x - c), abs(x - s['x'] - .5 * u)) < 1.3 * u and quando > (t[i - 1] if i else 0): t = t[:i] + [quando] + t[i + 1:]
+    return t
+
+def _tempi(f, battiti, inizio=False):
+    """Posizioni lungo la battuta (0-1) -> tempi. Una sigla sola sta sul primo, due in quattro stanno su primo e terzo.
+    inizio: prima battuta del rigo, dove chiave e armatura spingono tutto a destra."""
     n = len(f)
     if n == 1: return [0 if f[0] < .45 else min(battiti - 1, round(f[0] * battiti))]
-    if n == 2 and battiti == 4 and f[0] < .45 and f[1] - f[0] > .22 and f[1] < .82: return [0, 2]
+    if n == 2 and battiti == 4 and f[0] < .45 and f[1] - f[0] > .22 and f[1] < (.82 if inizio else .7): return [0, 2]
     if n == battiti: return list(range(n))
     t = []
     for i, x in enumerate(f):
@@ -288,12 +369,18 @@ def scrivi(xml, pag, scala):
         n += 1; seg = pz[i]; mis = re.split(r'(?=<measure )', seg); vere = mis if i == len(pz) - 1 else mis[:-1]
         if n >= len(pag.righe): break
         r = pag.righe[n]; X = [[(int(a) - pag.dx) / scala for a in re.findall(r'imgpos: (-?\d+),', re.split(r'<backup>', m)[0])] for m in vere]
-        C = _confini(r, len(vere), [min(x) if x else None for x in X], [max(x) if x else None for x in X])
+        C = _confini(r, len(vere), [min(x) if x else None for x in X], [max(x) if x else None for x in X]); sez = {}
+        for s in r.get('lettere', []):  # la lettera sta sopra la stanghetta dove comincia la sezione, o poco dopo
+            if not vere: break
+            c = (s['x'] + s['x1']) / 2; k = min(range(len(vere)), key=lambda k: abs(C[k] - c)); sez[k if abs(C[k] - c) < 4 * r['u'] else sum(b <= c for b in C[1:-1])] = s['t']
         for k, m in enumerate(vere):
             d = re.findall(r'<divisions>(\d+)', m); div = int(d[-1]) if d else div; t = re.findall(r'<beats>(\d+)</beats><beat-type>(\d+)', m); bat = tuple(map(int, t[-1])) if t else bat
             u = r['u']; q = [s for s in r['sigle'] if sum(c - .9 * u <= s['x'] or c - 1.6 * u <= s['x'] and s['x'] + s['x1'] > 2 * c for c in C[1:-1]) == k]  # a cavallo della stanghetta: sta dove ne cade la meta' piu' grande
+            p = m.find('<note')
+            if k in sez and p >= 0: m = vere[k] = m[:p] + f'<direction data-foto="1" placement="above"><direction-type><rehearsal>{sez[k]}</rehearsal></direction-type></direction>' + m[p:]
             if not q: continue
-            tt = _tempi([max(0, min(1, (s['x'] - C[k]) / max(1, C[k + 1] - C[k]))) for s in q], bat[0]); p = m.find('<note')
+            f = [max(0, min(1, (s['x'] - C[k]) / max(1, C[k + 1] - C[k]))) for s in q]
+            tt = _sulla_nota(_tempi(f, bat[0], k == 0), q, f, _attacchi(m, lambda a: (a - pag.dx) / scala, div, bat[1]), u); p = m.find('<note')
             if p >= 0: vere[k] = m[:p] + ''.join(armonia(s['t'], int(round(b * 4 / bat[1] * div)), s['d'], ','.join(str(round(v * scala + d)) for v, d in zip(s['riq'], (pag.dx, pag.dx, pag.dy, pag.dy)))) for s, b in zip(q, tt)) + m[p:]
         pz[i] = ''.join(vere if i == len(pz) - 1 else vere + mis[-1:])
     return ''.join(pz) + coda
@@ -316,9 +403,13 @@ def riquadri(xml, pag, scala):
             q = [a, *[x for x in r['x'] if a < x < z], z]
             return ','.join(str(round(v * scala + d, 1)) for v, d in ((a, pag.dx), (z, pag.dx), (float(np.min(np.interp(q, r['x'], r['su']))), pag.dy), (float(np.max(np.interp(q, r['x'], r['giu']))), pag.dy), (r['u'], 0)))
         segna(0, f' data-rigo="{dove(r["x"][0], r["x"][-1])}"')  # il rigo intero vale anche se le stanghette sono sbagliate
-        # note fuori dal loro riquadro: le stanghette del rigo sono state indovinate male, e l'esempio sarebbe sbagliato
-        stretta = lambda k: C[k + 1] - C[k] < 2 * r['u']
-        if any(x and (stretta(k) or min(x) < C[k] - r['u'] or max(x) > C[k + 1] + r['u']) for k, x in enumerate(X)): stretta = lambda k: True
+        # note fuori dal loro riquadro: le stanghette del rigo sono state indovinate male, e l'esempio sarebbe sbagliato.
+        # Se pero' le stanghette si sono viste tutte, a sbagliare e' la x di qualche nota (homr la stima): basta che di quasi tutte le battute almeno meta' stia dentro
+        stretta = lambda k: C[k + 1] - C[k] < 2 * r['u']; dentro = lambda k, x: C[k] - r['u'] <= x <= C[k + 1] + r['u']
+        viste = _tornano(r, len(vere), [min(x) if x else None for x in X], [max(x) if x else None for x in X]) is not None
+        fuori = [len(x) for k, x in enumerate(X) if x and 2 * sum(dentro(k, v) for v in x) < len(x)]
+        if viste and all(n == 1 for n in fuori) and len(fuori) * 3 <= len(X) or _daccordo(r, C): pass
+        elif any(x and (stretta(k) or min(x) < C[k] - r['u'] or max(x) > C[k + 1] + r['u']) for k, x in enumerate(X)): stretta = lambda k: True
         for k in range(len(vere)):
             if stretta(k): continue  # anche la doppia stanghetta in fondo al rigo
             segna(k, f' data-riq="{dove(C[k], C[k + 1])}"')
