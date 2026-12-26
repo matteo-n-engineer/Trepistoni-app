@@ -20,6 +20,45 @@ def centro(c):  # gradino della riga di mezzo: clef_G2 -> Si4
     s, riga = c[5], int(c[6])
     return OTT[s] * 7 + MEZZO[s] + (3 - riga) * 2
 
+def uniti(im, s, t):
+    """Righi suonati insieme? Allora sul foglio li unisce la linea in testa al sistema, o almeno tre stanghette che attraversano lo spazio."""
+    g = im if im.ndim == 2 else im[:, :, 0]; H, W = g.shape; u = float(min(s.average_unit_size, t.average_unit_size))
+    sotto = [(p.x, p.y[-1]) for p in s.grid]; sopra = [(p.x, p.y[0]) for p in t.grid]
+    pend = float(np.polyfit(*zip(*sotto), 1)[0]) if len(sotto) > 2 else 0.  # foglio storto: le stanghette pendono
+    sx, dx = min(s.min_x, t.min_x), max(s.max_x, t.max_x); xs = np.arange(max(0, int(sx - 1.5 * u)), min(W, int(dx + 1.5 * u)))
+    y0 = np.interp(xs, *zip(*sotto)) + .3 * u; y1 = np.interp(xs, *zip(*sopra)) - .3 * u; n = int(np.median(y1 - y0))
+    if n < u: return True  # troppo vicini per dirlo
+    b = cv2.adaptiveThreshold(g, 1, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, int(5 * u) | 1, 18)
+    b = cv2.dilate(b, np.ones((3, max(3, int(.2 * u) | 1)), np.uint8))
+    Y = y0 + np.linspace(0, 1, n)[:, None] * (y1 - y0); X = xs - pend * (Y - (y0 + y1) / 2)
+    piene = b[np.clip(Y.round().astype(int), 0, H - 1), np.clip(X.round().astype(int), 0, W - 1)].mean(axis=0) > .93
+    d = np.diff(np.concatenate([[0], piene.astype(np.int8), [0]])); linee = []
+    for a, e in zip(np.where(d == 1)[0], np.where(d == -1)[0]):
+        x = ((xs[a] + xs[e - 1]) / 2 - sx) / u
+        if not linee or x - linee[-1] > 3: linee.append(x)
+    return len(linee) > 2 or bool(linee) and abs(linee[0]) < 2
+
+def dividi(im, righi):
+    """homr accoppia volentieri righi singoli scritti a mano: dove sul foglio nessuna linea li unisce, li stacco."""
+    out, tagli = [], 0
+    for r in righi:
+        S = []
+        for s in r.staffs:
+            p = s.split() if s.is_grandstaff else None
+            if p and not uniti(im, *p):
+                q = [t.extend_to_x_range(int(s.min_x), int(s.max_x)) for t in p]
+                for t, v in zip(q, p): t.symbols = v.symbols
+                S += q
+            else: S.append(s)
+        gruppi = [[S[0]]]
+        for s, t in zip(S, S[1:]):
+            a = s.split() if s.is_grandstaff else None; b = t.split() if t.is_grandstaff else None
+            if uniti(im, a[1] if a else s, b[0] if b else t): gruppi[-1].append(t)
+            else: gruppi.append([t]); tagli += 1
+        out += [r] if len(gruppi) == 1 and len(S) == len(r.staffs) else [MultiStaff(g, []) for g in gruppi]
+    if tagli: print('Staccati', tagli, 'righi che nessuna linea unisce')
+    return out
+
 def separa(righi):
     """Finti pianoforti e finti sistemi a piu' righi: se quasi tutta la pagina e' a rigo singolo, lo e' tutta."""
     soli = sum(len(r.staffs) == 1 and not r.staffs[0].is_grandstaff for r in righi); finti = len(righi) - soli
@@ -313,6 +352,9 @@ def installa(M, SP, pagina_sigle=None):
                 print('Rigo', i + 1, 'senza chiave: riletto con', ref); return q
         r = r if r is not None else leggi(staff_image=staff_image, staff=staff, config=config); c = prima(r, 'clef')
         if not r: return r
+        if not ref and c and c != 'clef_G2' and che != c[5] and not (che != '' and c[5] != 'G' and possibile(k, c)):  # basso, do o ottava senza vederli: e' violino
+            print('Prima chiave poco chiara:', c, 'diventa clef_G2'); stato['dubbi'].append(i); arm = [s for s in r if s.rhythm.startswith('keySignature')]
+            stato['chiave'] = 'clef_G2'; r = sposta(r, centro('clef_G2') - centro(c)); r[1:1] = arm; c = 'clef_G2'
         stato['righi'] += 1
         if che is None and not ref and c and c[5] in 'GF': che = c[5]  # il primo rigo la chiave ce l'ha quasi sempre
         if che and c and c[5] == che:  # stampata, e letta uguale: ci si fida, anche se cambia
@@ -326,6 +368,8 @@ def installa(M, SP, pagina_sigle=None):
         stato['chiave'] = [s.rhythm for s in r if s.rhythm.startswith('clef')][-1]
         return r
     def parse(debug, righi, image, *a, **k):
+        try: righi = dividi(image, righi)
+        except Exception as e: print('Righi non staccati:', e)
         righi = separa(righi)
         stato['singoli'] = all(len(r.staffs) == 1 and not r.staffs[0].is_grandstaff for r in righi)
         if stato['singoli']: righi = scarta(image, righi)
