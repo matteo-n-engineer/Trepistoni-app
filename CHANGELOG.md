@@ -2,6 +2,10 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.28.0 (2026-12-26)
+- Da Fotografa ora si sceglie anche un PDF scansionato: le pagine diventano foto e si leggono come le altre. Se sono più di dieci scegli tu quali
+- Corretto l'errore «Cannot set properties of null» che bloccava alcuni PDF
+
 ## 0.27.0 (2026-12-26)
 - In Spartiti ogni brano ha il suo cestino: prima di cancellare chiede conferma, e avvisa se il report di addestramento non è ancora partito
 
