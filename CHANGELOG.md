@@ -2,6 +2,9 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.32.2 (2026-12-26)
+- Le terzine di quarti con il 3 e la parentesi non diventano più terzine di ottavi
+
 ## 0.32.1 (2026-12-26)
 - In Controlla spartito i bemolli e i diesis già in armatura non si ripetono più su ogni nota, e l'armatura si vede a inizio rigo
 

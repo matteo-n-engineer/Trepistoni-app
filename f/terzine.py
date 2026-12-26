@@ -58,7 +58,9 @@ def cura(accordi, homr, lettore=None):
             p = [x[k] for k in t]; lontano, par = min(((abs(sum(z[0] / z[1] for z in p) / 3 - v), par) for v, par in visti), default=(99, 0)) if all(p) else (99, 0)
             if not b[t[1]][0].rhythm.startswith('note') or intere and t not in intere or lontano > 4 and not terz & set(t): continue
             prima = sum((d[k] for k in suoni[:suoni.index(t[0])]), Fraction(0))
-            for v in {d[k] for k in t}:
+            valori = {d[k] for k in t}
+            if par and lontano <= 1.2 and terz == set(t) and len(valori) == 1: valori |= {2 * v for v in valori}  # tre quarti letti come ottavi: sotto la parentesi le code non ci sono
+            for v in valori:
                 if v.numerator != 1 or v > Fraction(1, 4) or prima % (2 * v) and lontano > 4 or intero - sum(d[k] for k in t) + 2 * v != m: continue
                 if lontano > 4 and intero == m and terz != set(t): continue  # basta togliere le terzine e torna
                 if not terz and not par and (v == Fraction(1, 4) or any(d[k] != v for k in t)): continue  # senza parentesi e senza travatura e' una diteggiatura
