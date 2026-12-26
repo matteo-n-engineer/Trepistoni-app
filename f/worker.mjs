@@ -38,7 +38,7 @@ async function prep(){const T1=performance.now();
   await py.loadPackage(['numpy','opencv-python','pillow','typing-extensions'],{messageCallback(){}});
   py.unpackArchive(await get(B+'homr.zip'),'zip',{extractDir:py.runPython('import site;site.getsitepackages()[0]')});
   py.FS.writeFile('/home/pyodide/ortshim.py',new Uint8Array(await get(B+'ortshim.py'+VER)));
-  for(const f of['ripeti.py','terzine.py','ritocchi.py','sigle.py','salti.py','finali.py','coerenza.py','alterazioni.py','sigle.json','segni.json'])py.FS.writeFile('/home/pyodide/'+f,new Uint8Array(await get(B+f+VER)));
+  for(const f of['ripeti.py','terzine.py','soloaccordi.py','ritocchi.py','sigle.py','salti.py','finali.py','coerenza.py','alterazioni.py','sigle.json','segni.json'])py.FS.writeFile('/home/pyodide/'+f,new Uint8Array(await get(B+f+VER)));
   await py.runPythonAsync(`
 import sys,types
 sys.path.insert(0,'/home/pyodide')

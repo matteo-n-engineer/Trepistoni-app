@@ -3,7 +3,7 @@
 #   Prima guardo se la chiave e' stampata davvero: se c'e' non tocco niente (puo' essere un cambio vero),
 #   se manca incollo l'ultima valida con la sua armatura e faccio rileggere, se non e' chiaro segno il rigo;
 # - righi vicini scambiati per un pianoforte.
-import re, cv2, numpy as np, ripeti, terzine, coerenza
+import re, cv2, numpy as np, ripeti, terzine, soloaccordi, coerenza
 from collections import Counter
 from fractions import Fraction
 from homr.model import MultiStaff
@@ -419,6 +419,8 @@ def installa(M, SP, pagina_sigle=None, lettore=None):  # lettore: funzione che a
     def parse(debug, righi, image, *a, **k):
         try: righi = dividi(image, righi)
         except Exception as e: print('Righi non staccati:', e)
+        try: righi = soloaccordi.togli(image, righi, lettore) if lettore else righi
+        except Exception as e: print('Righi di accordi non cercati:', e)
         righi = separa(righi)
         stato['singoli'] = all(len(r.staffs) == 1 and not r.staffs[0].is_grandstaff for r in righi)
         if stato['singoli']: righi = scarta(image, righi)

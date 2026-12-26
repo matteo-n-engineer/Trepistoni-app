@@ -2,6 +2,9 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.32.0 (2026-12-26)
+- Nei fake book con gli accordi in un rigo a parte, l'app legge solo la melodia e non inventa più battute vuote
+
 ## 0.31.0 (2026-12-26)
 - Le terzine si leggono molto più spesso: l'app cerca il 3 sul foglio
 
