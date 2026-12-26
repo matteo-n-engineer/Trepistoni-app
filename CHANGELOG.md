@@ -2,6 +2,10 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.29.3 (2026-12-26)
+- Dalle foto: i bemolli in chiave restano tutti su ogni rigo, i finali 1 e 2 e la Coda si vedono meglio
+- Mentre legge, il conteggio dei righi non supera più il totale
+
 ## 0.29.2 (2026-12-26)
 - Un titolo come «BRIDGE» sopra gli accordi non diventa più un accordo
 

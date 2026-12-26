@@ -67,8 +67,8 @@ def unisci(q, gap, su):
         else: g.append(list(c))
     return g
 
-def cerca(S, f, x0, u, eco=None):
-    """Salti in una striscia raddrizzata: dizionari con x, x1, y, y1, cosa, c."""
+def cerca(S, f, x0, u, eco=None, taglia=False):
+    """Salti in una striscia raddrizzata: dizionari con x, x1, y, y1, cosa, c. Con taglia, quel che tocca il bordo di sopra e' una nota dell'altro rigo."""
     f = np.clip(f, 0, 255).astype(np.uint8); H, W = f.shape
     b = cv2.adaptiveThreshold(f, 1, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, int(4 * u) | 1, 18); q = macchie(b, u); out = []; m = int(.28 * u); P = cv2.copyMakeBorder(f, m, m, m, m, cv2.BORDER_REPLICATE)
     libero = lambda g: not any(min(g[1], o['x1'] - x0) - max(g[0], o['x'] - x0) > .3 * u and min(g[3], o['y1']) - max(g[2], o['y']) > .2 * u for o in out)
@@ -77,7 +77,7 @@ def cerca(S, f, x0, u, eco=None):
             if not libero(g): continue
             v, k = S.simbolo(f[g[2]:g[3], g[0]:g[1]], u)
             if eco and v > .5: eco('simbolo', k, v, f[g[2]:g[3], g[0]:g[1]])
-            if v > .9: out.append(dict(x=g[0] + x0, x1=g[1] + x0, y=g[2], y1=g[3], cosa=(k,), c=v))
+            if v > .9 and (g[2] > 1 or not taglia): out.append(dict(x=g[0] + x0, x1=g[1] + x0, y=g[2], y1=g[3], cosa=(k,), c=v))
     testo = [c for c in q if c[3] - c[2] <= 5 * u and libero(c)]; visti = []
     for gap in (1.5, .75):  # scritte: prima intere, poi parola per parola
         for g in unisci(testo, gap * u, -.15 * u):
@@ -118,8 +118,9 @@ def leggi(S, pag, eco=None):
         if alto < 1.6 * u: continue
         x = list(xs); t = list(tops); s = float(np.polyfit(x, t, 1)[0]); x.insert(0, x[0] - 5 * u); t.insert(0, t[0] - 5 * u * s)  # il Segno puo' stare a sinistra del rigo
         f, x0 = sigle.fascia(pag.im, x, [v - .15 * u for v in t], u, alto)
-        for o in cerca(S, f, x0, u, eco):
+        for o in cerca(S, f, x0, u, eco, p is not None):
             sotto = j == len(R) or p is not None and (o['y'] + o['y1']) / 2 < alto * .5 - (1.2 * u if o['cosa'][0] in ('sg', 'co', 'x', 'cd') else 0)
+            if j < len(R) and o['cosa'][0] in ('co', 'cd') and o['x'] < r['x'][0] + 3 * u: sotto = False  # la Coda comincia a capo: il simbolo in testa e' del rigo che segue
             (r if j == len(R) else p if sotto else r)['salti'].append(o)
             cop = np.interp(o['x'], x, t) - alto - .15 * u; a, b = int(cop + o['y'] - .3 * u), int(cop + o['y1'] + .3 * u); cancella.append((max(0, a), b, max(0, int(o['x'] - .2 * u)), int(o['x1'] + .2 * u)))
     tutti = [o for r in R for o in r['salti']]; coda = any(o['cosa'][0] in ('co', 'cd', 'tc') for o in tutti)

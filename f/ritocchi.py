@@ -168,6 +168,19 @@ def possibile(k, c):
     a, b, s, g, _ = k['gr'][0]; s = (s - k['y0']) / k['u']; g = (g - k['y0']) / k['u']
     return {'G': g - s > 5.4, 'F': g < 4 and s < 1.2, 'C': 3.3 < g - s < 5}[c[5]]
 
+def melodia(r):
+    """Ci sono note vere? Le barrette ritmiche e le battute vuote il lettore le scrive tutte come un Si."""
+    return any(s.rhythm.startswith('note') and s.pitch[:2] != 'B4' for s in r)
+
+def interi(gr, u):
+    """Un bemolle stampato sottile si spezza in due: i pezzi vicini, che insieme fanno un segno solo, li riunisco."""
+    out = []
+    for t in gr:
+        p = out[-1] if out else None
+        if p and t[0] - p[1] < .6 * u and t[1] - p[0] < 1.25 * u: out[-1] = [p[0], t[1], min(p[2], t[2]), max(p[3], t[3]), p[4] + t[4]]
+        else: out.append(list(t))
+    return out
+
 def ritaglia(im, k, armatura):
     """La chiave con la sua armatura, fino al primo spazio vuoto dopo gli accidenti."""
     u = k['u']; a, e = k['gr'][0][:2]
@@ -175,7 +188,7 @@ def ritaglia(im, k, armatura):
         col = k['c'][int(k['y0'] - 2 * u):int(k['y0'] + 6 * u), a + int(2 * u):a + int(3.6 * u)].sum(axis=0)
         return im[:, min(k['x0'], a):a + int(2 * u) + int(col.argmin())].copy(), (k['y0'], k['y0'] + 4 * u)
     if armatura:
-        dopo = [t for t in k['gr'] if t[0] >= e - 1]
+        dopo = interi([t for t in k['gr'] if t[0] >= e - 1], u)
         if dopo and dopo[0][0] < e + 1.6 * u: e = max(e, int(dopo[0][0] + (.86 * abs(armatura) - .1) * u))
         pieno = k['c'][int(k['y0'] - 2 * u):int(k['y0'] + 6 * u)].any(axis=0)
         while e < len(pieno) - 1 and pieno[e]: e += 1
@@ -370,6 +383,7 @@ def installa(M, SP, pagina_sigle=None):
                 if k['spessa'] and not prima(q, 'repeatStart'): q.insert(next(n for n, s in enumerate(q) if suona(s)), EncodedSymbol('repeatStart'))
                 arm = prima(q, 'keySignature')
                 if not nuova and stato['arm'] and arm in (None, 'keySignature_0'): q = armatura(q, stato['arm']); arm = prima(q, 'keySignature')  # incollata, ma non vista
+                elif not nuova and stato['arm'] and arm != 'keySignature_' + str(stato['arm']) and not melodia(q): q = coerenza.cambia(q, int(arm.split('_')[1]), stato['arm'])  # barrette o battute vuote: non ci sono note a smentire quella di prima
                 if nuova and arm not in (None, 'keySignature_0'):  # da qui in poi vale la nuova, chiave compresa
                     k2 = inchiostro(im, [va(float(y)) for y in staff.grid[0].y])
                     if stampata(k2) or k2['gr'] and k2['gr'][0][1] - k2['gr'][0][0] < 3.6 * k2['u']: stato['campioni'][ref] = (ritaglia(im, k2, int(arm.split('_')[1])), stato['campioni'][ref][1])
@@ -405,7 +419,7 @@ def installa(M, SP, pagina_sigle=None):
         righi = separa(righi)
         stato['singoli'] = all(len(r.staffs) == 1 and not r.staffs[0].is_grandstaff for r in righi)
         if stato['singoli']: righi = scarta(image, righi)
-        stato['primi'] = [r.staffs[0] for r in righi]
+        stato['primi'] = [r.staffs[0] for r in righi]; print('Righi da leggere:', sum(len(r.staffs) for r in righi))
         if pagina_sigle is not None: pagina_sigle.nuova()
         return [metri(pause(v)) for v in vero(debug, righi, image, *a, **k)] if stato['singoli'] else vero(debug, righi, image, *a, **k)
     def insieme(debug, righi, image, *a, **k):

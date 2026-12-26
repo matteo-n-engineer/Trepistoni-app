@@ -13,6 +13,7 @@ async function get(u){
   return b.buffer}
 self.fetch=async(u,...a)=>{u=String(u?.url||u);if(!u.startsWith(B))return of(u,...a);return new Response(await get(u),{headers:{'content-type':u.endsWith('.wasm')?'application/wasm':u.endsWith('.json')?'application/json':'application/octet-stream'}})};
 self.dici=t=>say('stage',t);
+self.contaRigo=()=>say('stage','Leggo le note, rigo '+(++rigo)); // un rigo puo' passare dal lettore piu' volte: si conta qui, non a ogni lettura
 const tick=(k,t)=>{st[k]=(st[k]||0)+performance.now()-t};
 self.mkTensor=(t,d,s)=>new ort.Tensor(t,d,s);
 self.openModel=async n=>{const m=MAN[n];if(!m)throw Error('Manca il modello '+n);let t=performance.now();
@@ -27,8 +28,8 @@ self.segBatch=async(x,n)=>{const t=performance.now(),S=3*320*320,out=new Float32
   await Promise.all(H.map(async w=>{while(i<n){const j=i++,p=x.slice(j*S,j*S+S),d=await ask(w,{i:j,x:p},[p.buffer]);out.set(d.y,j*6*320*320);say('stage',`Cerco i righi, riquadro ${++seg} di ${nseg}`)}}));tick('segnet',t);return out};
 self.segStop=()=>{H.forEach(w=>w.terminate());H=[]};
 self.closeModel=s=>s.release();
-self.runModel=async(s,f)=>{const t=performance.now();if(s._n==='encoder')say('stage','Leggo le note, rigo '+(++rigo));const r=await s.run(f);tick(s._n,t);return r};
-const log=x=>{last=x;const m=x.match(/^Found (\d+) staffs/);if(m)say('righi',+m[1]);if(/Error|Traceback|Accordi/.test(x)){say('log',x);console.log(x)}};
+self.runModel=async(s,f)=>{const t=performance.now();const r=await s.run(f);tick(s._n,t);return r};
+const log=x=>{last=x;const m=x.match(/^Righi da leggere: (\d+)/);if(m)say('righi',+m[1]);if(/Error|Traceback|Accordi/.test(x)){say('log',x);console.log(x)}};
 async function prep(){const T1=performance.now();
   MAN=await(await of(B+'modelli.json')).json();need=Object.values(MAN).reduce((s,m)=>s+(m.mano&&!mano?0:m.size),0)+57e6;
   say('stage','Scarico il lettore');ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||1):1;
@@ -66,6 +67,9 @@ M.extract = _extract
 import ritocchi, sigle, salti, finali, json, homr.staff_parsing as SP
 _pagina = sigle.Pagina(); _lettore = _scritte = _mano = None
 ritocchi.installa(M, SP, _pagina)
+_uno = SP.parse_staff_tromr
+def _conta(*a, **k): js.contaRigo(); return _uno(*a, **k)
+SP.parse_staff_tromr = _conta
 _times = None
 def lettore_sigle(mano):
     """Per i fogli a mano c'e' un lettore addestrato apposta; se non si apre, resta quello di sempre."""

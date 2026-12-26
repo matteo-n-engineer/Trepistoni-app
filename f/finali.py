@@ -6,12 +6,15 @@ VISTE = {1: '1lI|iJZ', 2: '2', 3: '3'}  # un 1 scritto con la base gli pare una 
 FINALE = r'<ending [^>]*/>|<ending [^>]*>.*?</ending>'
 
 def numero(S, *ritagli):
-    """Che cifra c'e' nel ritaglio, da sola o col suo punto, e quanto e' sicura."""
+    """Che cifra c'e' nel ritaglio, da sola o col suo punto, quanto e' sicura e quanto somiglia a un 2."""
     v = dict.fromkeys(VISTE, 0.)
     for q in ritagli:
         P = np.asarray(S.L.prob(q), dtype=np.float64)
         for n, cc in VISTE.items(): v[n] = max([v[n]] + [float(P[:, S.ix[c]].max()) for c in cc if c in S.ix])
-    n = max(v, key=v.get); return n, v[n], max(float(P[:, S.ix[c]].max()) for c in 'ABCDEFG' if c in S.ix)
+    if len(ritagli) > 1:  # un 2 da solo pare una Z, cioe' un 1: col punto accanto si legge meglio, e se e' chiaro vale quello
+        d = {n: max([0.] + [float(P[:, S.ix[c]].max()) for c in cc if c in S.ix]) for n, cc in VISTE.items()}
+        if d[2] >= .5: v = d
+    n = max(v, key=v.get); return n, v[n], v[2], max(float(P[:, S.ix[c]].max()) for c in 'ABCDEFG' if c in S.ix)
 
 def angoli(b, u):
     """Ganci: (x, y della riga, fin dove scendono, e' l'inizio della riga?). In b il pentagramma di sopra e' gia' cancellato."""
@@ -27,7 +30,7 @@ def angoli(b, u):
         m = lo[:, x0:x0 + w0] == i; riga = (m * np.arange(H)[:, None]).sum(axis=0) / np.maximum(1, m.sum(axis=0))
         for x, y, w, h, j in V:
             xs = np.where(lab[y:y + max(2, int(.5 * u)), x:x + w] == j)[1]; c = x + int(np.median(xs)); t = min(w0 - 1, max(0, c - x0)); q = riga[t]
-            if not (x0 - .6 * u < c < x0 + w0 - 2 * u) or y > q + .7 * u or y < q - .8 * u or y + h < q + 1.1 * u or y + h > q + 6 * u: continue
+            if not (x0 - 1.1 * u < c < x0 + w0 - 2 * u) or y > q + .7 * u or y < q - .8 * u or y + h < q + 1.1 * u or y + h > q + 7.5 * u: continue
             d = riga[t:t + int(4 * u)]
             if np.ptp(d) > .8 * u: continue  # curva: e' una legatura
             out.append((c, int(q), y + h, c < x0 + .7 * u, (x0 + w0 - c) / u))
@@ -54,10 +57,10 @@ def cerca(S, f, u, sopra=None):
                 p = np.full((h + 2 * m, fine - a + 2 * m), 255, np.uint8); v = np.where(quali, g, 255)[max(0, s - m):s + h + m, max(0, a - m):fine + m]; p[max(0, m - s):max(0, m - s) + v.shape[0], max(0, m - a):max(0, m - a) + v.shape[1]] = v; return p
             R = [ritaglio(mio, a + w)]
             if punto: R.append(ritaglio(mio | (cv2.dilate((lab == punto[0][5]).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0), punto[0][0] + punto[0][2]))
-            c, v, altro = numero(S, *R)
+            c, v, due, altro = numero(S, *R)
             # col punto e in testa a una riga lunga e' un numero anche se si legge male; senza punto dev'essere chiaro
             v = max(v, .3) if punto and inizio and lunga > 8 and altro < .5 else v if punto or inizio and lunga > 8 and v > .7 and h > 1.4 * u else 0.
-            out.append(dict(x=x, y=y, n=c, c=v, punto=bool(punto), inizio=inizio, lunga=lunga, r=(a + x0, a + x0 + w, s + y0, s + y0 + h))); break
+            out.append(dict(x=x, y=y, n=c, c=v, due=due, punto=bool(punto), inizio=inizio, lunga=lunga, r=(a + x0, a + x0 + w, s + y0, s + y0 + h))); break
     return out
 
 def leggi(S, pag):
@@ -69,6 +72,10 @@ def leggi(S, pag):
         f, x0 = sigle.fascia(pag.im, r['x'], r['su'], u, alto); X = np.arange(f.shape[1]) + x0
         sopra = np.interp(X, R[j - 1]['x'], R[j - 1]['giu']) - np.interp(X, r['x'], r['su']) + f.shape[0] if j else None
         r['finali'] = [dict(q, x=q['x'] + x0, vero=q['c'] > .25) for q in cerca(S, f, u, sopra)]
+    prima = None
+    for q in (q for r in R for q in r['finali'] if q['vero']):  # dopo un finale 1 non ne viene un altro: se somiglia anche a un 2, e' il 2
+        if prima == 1 and q['n'] == 1 and q['due'] > .15: q['n'] = 2
+        prima = q['n']
     return sum(q['vero'] for r in R for q in r['finali'])
 
 def scrivi(xml, pag, scala):
