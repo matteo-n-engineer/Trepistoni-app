@@ -3,7 +3,7 @@
 #   Prima guardo se la chiave e' stampata davvero: se c'e' non tocco niente (puo' essere un cambio vero),
 #   se manca incollo l'ultima valida con la sua armatura e faccio rileggere, se non e' chiaro segno il rigo;
 # - righi vicini scambiati per un pianoforte.
-import re, cv2, numpy as np, ripeti
+import re, cv2, numpy as np, ripeti, coerenza
 from collections import Counter
 from fractions import Fraction
 from homr.model import MultiStaff
@@ -12,7 +12,7 @@ N = 'CDEFGAB'
 MEZZO = {'G': 4, 'F': 3, 'C': 0}  # nota della chiave, come gradino
 OTT = {'G': 4, 'F': 3, 'C': 4}
 stato = {'singoli': False}
-def azzera(): stato.update(chiave=None, campioni={}, righi=0, dubbi=[], segni=[], nudi=0, arm=0)
+def azzera(): stato.update(chiave=None, campioni={}, righi=0, dubbi=[], segni=[], nudi=0, arm=0, strana=False)
 def pagina(): stato.update(righi=0, dubbi=[], segni=[])
 azzera()
 
@@ -89,6 +89,14 @@ def testata(im, s):  # la chiave stampata all'inizio del rigo, sulla pagina
     try: return stampata(inchiostro(im[:, x:int(s.min_x + 16 * u)], [float(y) for y in s.grid[0].y]))
     except Exception: return None
 
+def griglia(im, s):
+    """Un rigo di battute vuote, come quelle sotto gli accordi degli assoli: niente note, ma le stanghette ci sono."""
+    u = float(s.average_unit_size); g = s.grid; Y = np.array([[float(y) for y in p.y] for p in g]); X = np.array([float(p.x) for p in g]); alto = int(4 * u)
+    a, z = max(0, int(X[0] - u)), min(im.shape[1], int(X[-1] + u)); m = np.interp(np.arange(a, z), X, Y[:, 2]); q = im if im.ndim == 2 else im[:, :, 0]
+    dritto = cv2.remap(q, np.tile(np.arange(a, z, dtype=np.float32), (2 * alto, 1)), (m[None] + np.arange(-alto, alto)[:, None]).astype(np.float32), cv2.INTER_LINEAR, borderValue=255)
+    ys = list(np.median(Y - Y[:, 2:3], axis=0) + alto); bar = [p for p in ripeti.segni(dritto, ys)[0] if u < p[0] < z - a - 3 * u]
+    return len(bar) > 1
+
 def scarta(im, righi):
     """Via i righi senza musica: il titolo scritto sul primo rigo, come si usa nei fake book, e quelli rimasti in bianco.
     Letti lo stesso, diventano battute di pausa inventate e l'anacrusi non e' piu' la prima."""
@@ -96,7 +104,7 @@ def scarta(im, righi):
     for i, s in enumerate(S):
         if note[i]: continue
         q = pieno(im, s)
-        if q > .15 or not s.symbols and q < .05: via.add(i)
+        if (q > .15 or not s.symbols and q < .05) and not griglia(im, s): via.add(i)
     # un titolo piu' piccolo: rigo in testa, senza chiave e quasi senza note (certe lettere lo sembrano), quando la chiave sta in quello dopo
     i = 0
     while i < len(S) - 1 and (i in via or note[i] <= poche):
@@ -171,6 +179,12 @@ def ritaglia(im, k, armatura):
         if dopo and dopo[0][0] < e + 1.6 * u: e = max(e, int(dopo[0][0] + (.86 * abs(armatura) - .1) * u))
         pieno = k['c'][int(k['y0'] - 2 * u):int(k['y0'] + 6 * u)].any(axis=0)
         while e < len(pieno) - 1 and pieno[e]: e += 1
+        # segni piu' larghi del solito: ne ho presi tutti?
+        presi = sum(max(1, round((min(t[1], e) - t[0]) / u / 1.1)) for t in dopo if t[0] < e)
+        for t in dopo:
+            if t[0] < e - 1: continue
+            if presi >= abs(armatura) or t[0] - e > .9 * u or t[1] - t[0] > 1.5 * u: break
+            e = t[1]; presi += 1
     return im[:, min(k['x0'], a):e + max(2, int(.35 * u))].copy(), (k['y0'], k['y0'] + 4 * u)
 
 def grandi(k): return [t for t in k['gr'] if t[3] - t[2] > .7 * k['u']]  # senza i resti di riga
@@ -196,6 +210,11 @@ def accidenti(k):
         if pezzo.size and pezzo.mean(axis=0).max() * h > 2.95: break
         n += 1; fine = b
     return n > 0 and (n == len(q) or q[n][0] - fine > .75 * u)
+
+def gambi(k, t):
+    """Quanti tratti verticali ci sono in questo gruppo: due per ogni bequadro, uno solo per una nota."""
+    pezzo = k['c'][int(t[2]):int(t[3]), t[0]:t[1]]; alti = np.array([max((len(x) for x in ''.join('#' if v else ' ' for v in col).split()), default=0) for col in pezzo.T]) > 1.3 * k['u']
+    return int((np.diff(np.concatenate([[0], alti.astype(np.int8)])) == 1).sum())
 
 def incolla(im, k, campione):
     """Mette davanti al rigo la chiave ritagliata, e dice come tornare alle coordinate di prima."""
@@ -309,8 +328,12 @@ def installa(M, SP, pagina_sigle=None):
         except Exception as e: print('Stanghette finte saltate:', e)
         try: r = ripeti.spesse(list(r), staff_image, [float(y) for y in staff.grid[0].y])
         except Exception as e: print('Stanghette saltate:', e)
-        try: return ripeti.correggi(list(r), staff_image, [float(y) for y in staff.grid[0].y], stato['segni'])
-        except Exception as e: print('Segni di ripetizione saltati:', e); return r
+        try: r = ripeti.chiusa(list(r), staff_image, [float(y) for y in staff.grid[0].y])
+        except Exception as e: print('Fine ritornello saltata:', e)
+        try: r = ripeti.correggi(list(r), staff_image, [float(y) for y in staff.grid[0].y], stato['segni'])
+        except Exception as e: print('Segni di ripetizione saltati:', e)
+        try: return ripeti.vuote(list(r), staff_image, [float(y) for y in staff.grid[0].y], stato['segni'])
+        except Exception as e: print('Battute vuote saltate:', e); return r
     def chiave(staff_image, staff, config):
         if not stato['singoli']: return leggi(staff_image=staff_image, staff=staff, config=config)
         i = stato['righi']; k = inchiostro(staff_image, [float(y) for y in staff.grid[0].y]); che = stampata(k); ref = stato['chiave']
@@ -324,11 +347,14 @@ def installa(M, SP, pagina_sigle=None):
         if che is None and ref:  # poco chiaro: se nemmeno somiglia a quella letta, non c'era
             r = leggi(staff_image=staff_image, staff=staff, config=config); c = prima(r, 'clef')
             if c and c != ref and not possibile(k, c): che = ''
+        if che == '' and ref and stato['strana']:  # la chiave di questa mano non la riconosco: se il lettore ci vede dietro la stessa armatura, c'e'
+            r = r or leggi(staff_image=staff_image, staff=staff, config=config)
+            if prima(r, 'clef') == ref and stato['arm'] and prima(r, 'keySignature') == 'keySignature_' + str(stato['arm']): che = ref[5]
         if che == '' and ref in stato['campioni']:  # manca: si rilegge con l'ultima valida davanti
             nuova = accidenti(k) and comincia(k, ref); im, torna, va = incolla(staff_image, k, stato['campioni'][ref][1 if nuova else 0]); q = leggi(staff_image=im, staff=staff, config=config)
             if nuova and prima(q, 'keySignature') in (None, 'keySignature_0'):
                 t = grandi(k)[0]
-                if t[1] - t[0] > 1.6 * k['u']: stato['arm'] = 0; stato['campioni'][ref] = (stato['campioni'][ref][1],) * 2; print('Rigo', i + 1, 'armatura annullata')  # piu' bequadri in fila
+                if t[1] - t[0] > 1.6 * k['u'] and gambi(k, t) > 2: stato['arm'] = 0; stato['campioni'][ref] = (stato['campioni'][ref][1],) * 2; print('Rigo', i + 1, 'armatura annullata')  # piu' bequadri in fila
                 else: nuova = False; im, torna, va = incolla(staff_image, k, stato['campioni'][ref][0]); q = leggi(staff_image=im, staff=staff, config=config)  # era l'alterazione della prima nota
             elif not nuova and prima(q, 'keySignature') not in (None, 'keySignature_0', 'keySignature_' + str(stato['arm'])) and grandi(k) and grandi(k)[0][1] - grandi(k)[0][0] < 7.5 * k['u'] and comincia(k, ref):
                 # attaccata alla prima nota: vale se la vede uguale anche senza l'armatura vecchia davanti
@@ -352,17 +378,23 @@ def installa(M, SP, pagina_sigle=None):
                 print('Rigo', i + 1, 'senza chiave: riletto con', ref); return q
         r = r if r is not None else leggi(staff_image=staff_image, staff=staff, config=config); c = prima(r, 'clef')
         if not r: return r
+        if not ref and che != (c or ' ')[5:6] and not any(s.rhythm.startswith('note') for s in r):  # niente chiave e niente note: e' ancora il titolo
+            print('Rigo', i + 1, 'senza musica: e\' il titolo'); return []
         if not ref and c and c != 'clef_G2' and che != c[5] and not (che != '' and c[5] != 'G' and possibile(k, c)):  # basso, do o ottava senza vederli: e' violino
             print('Prima chiave poco chiara:', c, 'diventa clef_G2'); stato['dubbi'].append(i); arm = [s for s in r if s.rhythm.startswith('keySignature')]
             stato['chiave'] = 'clef_G2'; r = sposta(r, centro('clef_G2') - centro(c)); r[1:1] = arm; c = 'clef_G2'
         stato['righi'] += 1
-        if che is None and not ref and c and c[5] in 'GF': che = c[5]  # il primo rigo la chiave ce l'ha quasi sempre
+        # il primo rigo la chiave ce l'ha quasi sempre; se e' scritta strana e non la vedo, basta che dopo ci sia il metro o l'armatura
+        if not ref and c and c[5] in 'GF' and (che is None or che == '' and k['gr'] and (prima(r, 'timeSignature') or prima(r, 'keySignature') not in (None, 'keySignature_0'))): che = c[5]; stato['strana'] = not stampata(k)
+        if ref and c and c != ref and c[:7] == ref[:7]:  # stessa chiave ma un'ottava sotto o sopra: a meta' pagina non succede
+            arm = prima(r, 'keySignature'); r = sposta(r, 0); c = ref; r[1:1] = [EncodedSymbol(arm)] if arm not in (None, 'keySignature_0') or not stato['arm'] else [EncodedSymbol('keySignature_' + str(stato['arm']))]
         if che and c and c[5] == che:  # stampata, e letta uguale: ci si fida, anche se cambia
             arm = prima(r, 'keySignature'); stato['campioni'][c] = (ritaglia(staff_image, k, int(arm.split('_')[1]) if arm else 0), ritaglia(staff_image, k, 0)); stato['arm'] = int(arm.split('_')[1]) if arm else 0
             if ref and c != ref: print('Rigo', i + 1, 'cambio di chiave vero:', c)
         elif (che == '' and ref) or c is None:  # non c'e' e non ho un campione: sposto con un calcolo
             giusta = stato['chiave'] = ref or 'clef_G2'
-            if c and c != giusta: print('Rigo', i + 1, 'senza chiave: spostato a', giusta); stato['dubbi'].append(i); return sposta(r, centro(giusta) - centro(c))
+            if c and c != giusta: print('Rigo', i + 1, 'senza chiave: spostato a', giusta); stato['dubbi'].append(i); r = sposta(r, centro(giusta) - centro(c))
+            if ref and stato['arm'] and prima(r, 'keySignature') in (None, 'keySignature_0'): r = armatura(r, stato['arm'])  # vale quella di prima
             return r
         elif c != ref and (ref or che == ''): print('Rigo', i + 1, 'chiave poco chiara:', c); stato['dubbi'].append(i)
         stato['chiave'] = [s.rhythm for s in r if s.rhythm.startswith('clef')][-1]
@@ -376,7 +408,14 @@ def installa(M, SP, pagina_sigle=None):
         stato['primi'] = [r.staffs[0] for r in righi]
         if pagina_sigle is not None: pagina_sigle.nuova()
         return [metri(pause(v)) for v in vero(debug, righi, image, *a, **k)] if stato['singoli'] else vero(debug, righi, image, *a, **k)
-    M.parse_staffs, SP.parse_staff_tromr, SP.parse_staff_image = parse, uno, rigo_immagine
+    def insieme(debug, righi, image, *a, **k):
+        voci = parse(debug, righi, image, *a, **k)
+        if not stato['singoli']: return voci
+        for che in (coerenza.armature, coerenza.legature):
+            try: voci = [che(v) for v in voci]
+            except Exception as e: print('Controllo fra i righi saltato:', e)
+        return voci
+    M.parse_staffs, SP.parse_staff_tromr, SP.parse_staff_image = insieme, uno, rigo_immagine
 
 def segna(xml):  # i righi incerti e i segni di ripetizione arrivano fino all'app
     xml = ripeti.segna(xml, stato['segni'])

@@ -2,6 +2,10 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.29.0 (2026-12-26)
+- Dalle foto si leggono meglio le legature di valore, le armature scritte solo sul primo rigo, i ritornelli con i finali 1 e 2 e la griglia degli assoli, che ora mostra il segno ٪ e si può suonare con la base.
+- La freccia avanti non resta più ferma alla prima pagina quando c'è un ritornello di otto battute o quasi.
+
 ## 0.28.0 (2026-12-26)
 - Da Fotografa ora si sceglie anche un PDF scansionato: le pagine diventano foto e si leggono come le altre. Se sono più di dieci scegli tu quali
 - Corretto l'errore «Cannot set properties of null» che bloccava alcuni PDF

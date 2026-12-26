@@ -52,9 +52,39 @@ def segni(im, ys):
         due = doppia and len(q) == 1 or any(a - 2.2 * u < px < a and py < ym for px, py in punti) and any(z < px < z + 2.2 * u and py > ym for px, py in punti)
         out.append((('due' if doppia else 'battuta') if due else 'tempo', cx))
     # i puntini di ritornello stanno attaccati a una stanghetta spessa
+    coppie = puntini(im, ys)
     for p in bar:
-        p.append(sum(p[0] - 1.6 * u < px < p[0] for px, _ in punti) >= 2 and 'fine' or ''); p.append(sum(p[1] < px < p[1] + 1.6 * u for px, _ in punti) >= 2 and 'inizio' or '')
+        p.append((sum(p[0] - 1.6 * u < px < p[0] for px, _ in punti) >= 2 or any(p[0] - 1.6 * u < x < p[0] for x in coppie)) and 'fine' or '')
+        p.append((sum(p[1] < px < p[1] + 1.6 * u for px, _ in punti) >= 2 or any(p[1] < x < p[1] + 1.6 * u for x in coppie)) and 'inizio' or '')
     return bar, out, u
+
+def puntini(im, ys):
+    """Le x delle coppie di puntini di ritornello: uno sopra l'altro, ai due lati della riga di mezzo."""
+    g = im if im.ndim == 2 else im[:, :, 0]; u = float(ys[-1] - ys[0]) / 4; ym = float(ys[2]); fino = max(2, int(round(.28 * u)))
+    b = cv2.adaptiveThreshold(g, 1, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, int(5 * u) | 1, 18).astype(np.uint8); a, z = max(0, int(ym - 1.8 * u)), int(ym + 1.8 * u); c = b[a:z]
+    for x in range(c.shape[1]):  # via le righe del pentagramma, non i puntini che le sfiorano
+        d = np.diff(np.concatenate([[0], c[:, x].astype(np.int8), [0]]))
+        for s, e in zip(np.where(d == 1)[0], np.where(d == -1)[0]):
+            if e - s <= fino and min(abs((s + e - 1) / 2 + a - y) for y in ys) <= .22 * u: c[s:e, x] = 0
+    def storta(x):  # quanto le righe li' sono piu' in basso del previsto, in spazi
+        q = b[:, max(0, int(x - 5 * u)):int(x + 5 * u)].mean(axis=1); passi = range(-int(.45 * u), int(.45 * u) + 1)
+        return max(passi, key=lambda s: (sum(q[min(len(q) - 1, max(0, int(round(float(y) + s))))] for y in ys), -abs(s))) / u
+    n, lab, st, ce = cv2.connectedComponentsWithStats(c, connectivity=8); P = []
+    for i in range(1, n):
+        x, y, w, h, s = (int(v) for v in st[i]); d = (ce[i][1] + a - ym) / u
+        if .18 * u <= w <= .85 * u and .18 * u <= h <= .85 * u and s > .5 * w * h and abs(d) < 1.3: P.append((float(ce[i][0]), d - storta(float(ce[i][0])), s))
+    return sorted((x + v) / 2 for x, d, s in P for v, e, t in P if d < -.2 and e > .2 and abs(d + e) < .6 and .65 < e - d < 1.6 and abs(x - v) < .45 * u and max(s, t) < 3 * min(s, t))
+
+def chiusa(r, im, ys):
+    """Un rigo che si chiude coi due puntini finisce con un ritornello, anche se il lettore ha visto una stanghetta qualsiasi."""
+    P = puntini(im, ys); u = float(ys[-1] - ys[0]) / 4; muro = lambda s: 'barline' in s.rhythm or 'repeat' in s.rhythm
+    T = [n for n, s in enumerate(r) if suona(s)]
+    if not T: return r
+    coda = [s for s in r[T[-1] + 1:] if muro(s)]; ult = _x(r[T[-1]])
+    if coda and ult is not None and not any('repeatEnd' in s.rhythm for s in coda):
+        fine = max(x for x in (_x(s) for s in coda) if x is not None) if any(_x(s) is not None for s in coda) else None
+        if fine is not None and any(max(ult + .8 * u, fine - 2 * u) < p < fine + 3 * u for p in P): coda[0].rhythm = 'repeatEnd'; print('Fine ritornello ritrovata dai puntini')
+    return r
 
 def _stanga(bar, i):
     """Che stanghetta e' la numero i, guardando anche quelle attaccate."""
@@ -153,6 +183,34 @@ def correggi(r, im, ys, tenuti):
             nuovo.append(EncodedSymbol(_stanga(bar, R)))
         r = r[:i] + nuovo + tieni + (r[j:] if j is not None else [])
     print('Segni di ripetizione:', ' '.join(f'{t}@{x:.0f}' for t, x in q)); return r
+
+def vuote(r, im, ys, tenuti):
+    """Le battute lasciate in bianco sotto le sigle, come nella griglia degli assoli: il lettore le salta, e tutto quello che
+    segue si sposta. Contano solo quelle chiuse tra due stanghette viste, senza inchiostro dentro."""
+    bar, q, u = segni(im, ys); g = im if im.ndim == 2 else im[:, :, 0]; W = g.shape[1]; muro = lambda s: 'barline' in s.rhythm or 'repeat' in s.rhythm
+    b = cv2.adaptiveThreshold(g, 1, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, int(5 * u) | 1, 18).astype(np.uint8)
+    righe = cv2.morphologyEx(b, cv2.MORPH_OPEN, np.ones((1, int(3 * u)), np.uint8)); c = b & (1 - cv2.dilate(righe, np.ones((3, 1), np.uint8))); c = c[max(0, int(ys[0] - .8 * u)):int(ys[-1] + .8 * u)]
+    B = [n for n in range(len(bar) - 1) if bar[n + 1][0] - bar[n][1] > 2.5 * u]; lungo = bar[-1][1] - bar[0][0] if bar else 0
+    def tipo(L):
+        x0, x1 = bar[L][1], bar[L + 1][0]
+        if any(x0 < p < x1 for _, p in q): return 'segno'
+        dentro = c[:, int(x0 + (1.7 if bar[L][4] else .3) * u):int(x1 - (1.7 if bar[L + 1][3] else .3) * u)]
+        if not dentro.size: return ''
+        n, _, st, _ = cv2.connectedComponentsWithStats(dentro, connectivity=8)
+        if x1 - x0 > .6 * lungo or any(s[4] > .12 * u * u and s[3] > .3 * u for s in st[1:]): return ''
+        return '' if any(s.rhythm.startswith('note') and _x(s) is not None and x0 < _x(s) < x1 for s in r) else 'vuota'
+    T = [tipo(L) for L in B]; note = any(s.rhythm.startswith('note') and not any(s is t for t, _ in tenuti) for s in r); n_ = 0
+    for k, L in enumerate(B):
+        # in un rigo con della musica un gambo puo' sembrare una stanghetta: ci credo solo se le battute senza note sono almeno due di fila
+        if T[k] != 'vuota' or note and not any(T[max(0, k - 1):k] + T[k + 1:k + 2]): continue
+        x0, x1 = bar[L][1], bar[L + 1][0]; x = (x0 + x1) / 2; r = [s for s in r if not (s.rhythm.startswith(('rest', 'measureRest')) and _x(s) is not None and x0 < _x(s) < x1)]
+        suoni = [n for n, s in enumerate(r) if suona(s) and _x(s) is not None]; prima = [n for n in suoni if _x(r[n]) <= x0]; dopo = [n for n in suoni if _x(r[n]) >= x1]
+        if prima and dopo and prima[-1] > dopo[0]: continue  # posizioni che non tornano
+        i = prima[-1] + 1 if prima else next((n for n, s in enumerate(r) if not s.rhythm.startswith(TESTA)), len(r)); j = dopo[0] if dopo else len(r)
+        s = EncodedSymbol('note_1', 'B4', empty, empty, empty, 'upper', (float(x), float(ys[2]))); tenuti.append((s, 'vuota')); t = _stanga(bar, L)
+        r[i:j] = [EncodedSymbol(t if prima else 'repeatStart')] * bool(prima or t in ('repeatStart', 'repeatEndStart')) + [s, EncodedSymbol(_stanga(bar, L + 1))] + [s for s in r[i:j] if not muro(s) and not suona(s)]; n_ += 1
+    if n_: print('Battute vuote ritrovate:', n_)
+    return r
 
 def segna(xml, tenuti):
     """Scrive su ogni nota finta che segno era, ritrovandola dalla posizione."""
