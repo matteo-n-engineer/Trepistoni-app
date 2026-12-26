@@ -74,6 +74,9 @@ def lettore_sigle(mano):
         try: _mano = sigle.Lettore(ortshim.InferenceSession('sigle-mano.onnx'), json.load(open('/home/pyodide/sigle.json')))
         except Exception as e: print('Error, lettore a mano saltato:', e)
     return _mano if mano and _mano is not None else _lettore
+def intero(x):
+    """Un'aggiunta che rompe il file si butta: ET.fromstring si ferma e restano le note di prima."""
+    ET.fromstring(x); return x
 def leggi(prima, mano=False):
     global _times
     if prima: _times = None; ritocchi.azzera()
@@ -86,12 +89,12 @@ def leggi(prima, mano=False):
     try:
         js.dici('Cerco salti e accordi'); t = json.load(open('/home/pyodide/sigle.json'))
         if _lettore is None: _lettore = sigle.Lettore(ortshim.InferenceSession('sigle.onnx'), t); _scritte = salti.Scritte(_lettore, t, json.load(open('/home/pyodide/segni.json')))
-        if salti.leggi(_scritte, _pagina): x = salti.scrivi(x, _pagina, ritocchi.stato['scala'])
+        if salti.leggi(_scritte, _pagina): x = intero(salti.scrivi(x, _pagina, ritocchi.stato['scala']))
     except Exception as e: print('Salti saltati:', e)
     try:  # gli accordi sono un di piu': se qui va storto qualcosa, le note restano
-        if _pagina.leggi(lettore_sigle(mano)): x = sigle.scrivi(x, _pagina, ritocchi.stato['scala'])
+        if _pagina.leggi(lettore_sigle(mano)): x = intero(sigle.scrivi(x, _pagina, ritocchi.stato['scala']))
     except Exception as e: print('Accordi saltati:', e)
-    try: x = sigle.riquadri(x, _pagina, ritocchi.stato['scala'])
+    try: x = intero(sigle.riquadri(x, _pagina, ritocchi.stato['scala']))
     except Exception as e: print('Riquadri saltati:', e)
     return x
 `);st['avvio']=performance.now()-T1}

@@ -1,6 +1,6 @@
 # Sigle degli accordi sopra i righi. Il testo lo legge PP-OCRv6 (PaddlePaddle, Apache 2.0), ma qui sono ammesse
 # solo combinazioni che sono accordi: cosi' una macchia o un titolo non diventano musica.
-import cv2, numpy as np, math
+import cv2, numpy as np, math, re
 ALT = ['b5', '#5', 'b9', '#9', '#11', 'b13']
 QUAL = ['', 'm', '-', 'min', 'mi', '+', 'aug', 'o', 'o7', 'dim', 'dim7', 'ø', 'ø7', '5', '6', '69', '6/9', 'add9', 'maj7', 'Maj7', 'ma7', 'M7', 'maj9', 'Δ', 'Δ7', 'Δ9',
         '7', '9', '11', '13', 'sus', 'sus4', 'sus2', '7sus', '7sus4', '9sus4', '13sus4', '7alt', '+7', '7+', 'aug7'] + \
@@ -67,8 +67,21 @@ class Lettore:
         self.pari = False
         if not fin: return None, -99.0
         fin.sort(reverse=True); v, s = fin[0]; pari = len(fin) > 1 and v - fin[1][0] < 1.2
-        # il taglio della ø in foto sparisce: se la lettura libera ne vedeva traccia, vale come dubbio
         self.pari = pari; return s, (v - libera) / (len(s) + 1)
+
+def tagliato(L, p):
+    """Il cerchio e' una ø? Il taglio lascia due mezzelune vuote, una in alto a sinistra e una in basso a destra: torna in quante soglie su 5 si vedono."""
+    P = L.prob(p); k = 96 / p.shape[0]; q = cv2.GaussianBlur(cv2.resize(p, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC), (0, 0), 1).astype(np.float32)
+    X = (P[:, L.car['o'] + L.car['ø']].sum(axis=1).argmax() + .5) * 16; lo, hi = np.percentile(q, 3), np.percentile(q, 85); n = 0  # dove il lettore vede il cerchio
+    for s in (.35, .5, .62, .74, .84):
+        c, g = cv2.findContours((q < lo + s * (hi - lo)).astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE); B = []
+        for i, z in enumerate(c):
+            if g[0][i][3] < 0 or cv2.contourArea(z) < 12: continue
+            (x, y), lati, _ = cv2.minAreaRect(z)
+            if abs(x - X) < 34: B.append((x, y, cv2.contourArea(z), min(lati) + 1, max(lati) + 1, g[0][i][3]))
+        n += any(a[5] == b[5] and b[0] - a[0] > 1.5 and b[1] - a[1] > 1.5 and math.hypot(b[0] - a[0], b[1] - a[1]) < 1.15 * max(a[4], b[4]) + 3
+                 and max(a[2], b[2]) < 4 * min(a[2], b[2]) and max(a[4], b[4]) > 1.25 * max(a[3], b[3]) for a in B for b in B)
+    return n
 
 def fascia(im, xs, tops, u, sopra):
     """La striscia sopra il rigo, raddrizzata: la riga 0 e' in alto, l'ultima tocca quasi il pentagramma."""
@@ -163,8 +176,11 @@ def leggi_fascia(L, im, xs, tops, u, sopra, eco=None):
                 if due:
                     (t1, c1), (t2, c2) = L.decifra(L.prob(due[0])), L.decifra(L.prob(due[1]), solo_basso=True)
                     if t1 and t2 and min(c1, c2) > (c if t and c > -.8 else -.8): t, c = t1 + '/' + t2, min(c1, c2)
+        if t and re.match('[A-G][b#]?o', t):  # il lettore perde quasi sempre il taglio della ø
+            n = tagliato(L, p)
+            if n > 1: t = t.replace('o', 'ø', 1); pari = pari or n < 3
         if eco: eco(a + x0, z + x0, s, g, t, c, P[s:g + 2 * m, a:z + 2 * m])
-        return [dict(x=a + x0, x1=z + x0, y=s, h=(g - s) / u, t=t, c=c, d=pari or c < -.25 or 'o7' in t)] if t and c > (-1.6 if len(k) > 1 and len(t) > 2 else -.8) else []  # il taglio della ø in foto sparisce: °7 va sempre confermato
+        return [dict(x=a + x0, x1=z + x0, y=s, h=(g - s) / u, t=t, c=c, d=pari or c < -.25 or 'o7' in t)] if t and c > (-1.6 if len(k) > 1 and len(t) > 2 else -.8) else []  # se il taglio e' sbiadito non si vede: °7 va sempre confermato
     def scegli(k):
         """Tutto insieme se si legge bene, se no si taglia nel vuoto piu' largo e si tiene la lettura migliore."""
         t = leggi(k)
@@ -218,7 +234,6 @@ class Pagina:
             for r in self.righe: r['sigle'] = []
         return sum(len(r['sigle']) for r in self.righe)
 
-import re
 def _confini(r, n, primi, ultimi):
     """Le n-1 stanghette tra le battute del rigo: quelle viste, o a meta' strada tra le note se non tornano."""
     u = r['u']; x0, x1 = r['x'][0], r['x'][-1]; B = []
@@ -267,12 +282,14 @@ def riquadri(xml, pag, scala):
     if len(pz) // 2 != len(pag.righe): return xml  # righi e lettura non si corrispondono: meglio niente che un ritaglio sbagliato
     for n, r in enumerate(pag.righe):
         i = 2 * n + 2; mis = re.split(r'(?=<measure )', pz[i]); vere = mis if i == len(pz) - 1 else mis[:-1]
+        if not vere: continue  # rigo senza note: homr lo lascia dentro la prima battuta del rigo dopo, che prende il riquadro di quello
         X = [[int(a) / scala for a in re.findall(r'imgpos: (-?\d+),', re.split(r'<backup>', m)[0])] for m in vere]
         C = _confini(r, len(vere), [min(x) if x else None for x in X], [max(x) if x else None for x in X])
         def segna(k, attr):
             if k: vere[k] = vere[k].replace('<measure ', '<measure' + attr + ' ', 1)
             else:  # la prima battuta del rigo comincia prima del <print>
-                j = pz[i - 2].rfind('<measure '); pz[i - 2] = pz[i - 2][:j] + '<measure' + attr + pz[i - 2][j + 8:]
+                h = next(h for h in range(i - 2, -1, -2) if '<measure ' in pz[h])  # piu' indietro, se in mezzo ci sono righi senza note
+                j = pz[h].rfind('<measure '); pz[h] = pz[h][:j] + '<measure' + attr + pz[h][j + 8:]
         def dove(a, z):
             q = [a, *[x for x in r['x'] if a < x < z], z]
             return ','.join(str(round(v * scala, 1)) for v in (a, z, float(np.min(np.interp(q, r['x'], r['su']))), float(np.max(np.interp(q, r['x'], r['giu']))), r['u']))

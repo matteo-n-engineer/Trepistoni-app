@@ -2,6 +2,10 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.26.1 (2026-12-26)
+- Corretto l'errore «Non è un file MusicXML che so leggere» sulle foto con righi di soli accordi o vuoti
+- Il semidiminuito (ø) non viene più scambiato per un diminuito
+
 ## 0.26.0 (2026-12-26)
 - Gli spartiti nuovi si aprono in reale (in Do): le note restano come sul foglio, posizioni e suoni sono quelli giusti per il tuo strumento, e il MusicXML esportato non è più una parte per tromba. Se è una parte già trasposta lo dici appena letto, o dalle Opzioni
 
