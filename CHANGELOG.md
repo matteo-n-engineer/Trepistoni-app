@@ -2,6 +2,10 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.35.0 (2026-12-27)
+- Dalle foto e dai PDF scansionati si legge quante volte suonare un ritornello ("Play 3 times", "3x"): la Coda di Johnny Come Lately ora si fa tre volte invece di due
+- Corretta la velocità di UMMG, che restava a 90
+
 ## 0.34.0 (2026-12-26)
 - Dalle foto e dai PDF scansionati si legge anche la velocità scritta sul foglio (♩ = 208): il brano parte da lì invece che da 90
 

@@ -19,6 +19,13 @@ def _elenco():
 PAROLE = _elenco(); PICCOLE = {}
 for w in PAROLE: PICCOLE.setdefault(re.sub(r'\W', '', w.lower()), []).append(w)
 
+NUMERI = dict(two=2, three=3, four=4, five=5, six=6, seven=7, eight=8, due=2, tre=3, quattro=4, cinque=5, sei=6)
+def volte(l):
+    """Quante volte si suona il ritornello: "Play 3 times & end on...", "Repeat four times", "(Play 4x)", "3 volte". 0 se non lo dice."""
+    q = re.sub(r'[^a-z0-9]', '', l.lower()); n = '([2-9]|' + '|'.join(NUMERI) + ')'
+    m = re.match(r'(?:play|repeat|vamp|suona(?:re)?|ripeti|ripetere)' + n + r'(?:times|volte|xs?(?![a-z]))', q) or re.fullmatch(n + r'(?:times|volte|xs?)', q)
+    return 0 if not m else NUMERI.get(m[1]) or int(m[1])
+
 class Scritte:
     def __init__(self, lettore, caratteri, sagome):
         self.L = lettore; ix = dict(caratteri) if hasattr(caratteri, 'keys') else {c: i + 1 for i, c in reversed(list(enumerate(caratteri)))}
@@ -86,6 +93,8 @@ def cerca(S, f, x0, u, eco=None, taglia=False):
             if not (.8 * u <= h <= 5.4 * u and .9 * u <= w <= 26 * u) or w / h > 16 or not libero(g) or g in visti: continue
             visti.append(g); t, c, l = S.parola(P[g[2]:g[3] + 2 * m, g[0]:g[1] + 2 * m])
             if eco and t: eco('scritta', t + '|' + l, c, P[g[2]:g[3] + 2 * m, g[0]:g[1] + 2 * m])
+            if volte(l):
+                out.append(dict(x=g[0] + x0, x1=g[1] + x0, y=g[2], y1=g[3], cosa=('x', volte(l)), c=0., t=l)); continue
             if not t or c < -.55 or PAROLE[t][0] == 'to' and t.lower() not in l.lower(): continue
             if gap < 1 and PAROLE[t][0] in ('fi', 'cd', 'x'):  # "Fine" staccato da "D.C. al" non e' un Fine: prima dev'esserci un accordo o niente
                 sx = [k for k in unisci(testo, .75 * u, -.15 * u) if 0 < g[0] - k[0] and g[0] - k[1] < 1.5 * u and min(k[3], g[3]) - max(k[2], g[2]) > .15 * u]
@@ -160,6 +169,7 @@ def scrivi(xml, pag, scala):
             if finale and k and f < .15: k -= 1
             if o['cosa'][0] == 'sg' and k < N - 1 and C[k + 1] - x < 1.2 * r['u']: k += 1
             if o['cosa'][0] == 'co': o['inizio'] = f < .15
+            if o['cosa'][0] == 'bpm': k = next((q for q in range(k, N) if '<note' in vere[q]), k)  # la doppia stanghetta in testa al rigo lascia una battuta vuota
             p = vere[k].find('<note')
             if p >= 0: vere[k] = vere[k][:p] + _testo(o) + vere[k][p:]
         pz[i] = ''.join(vere if i == len(pz) - 1 else vere + mis[-1:])
