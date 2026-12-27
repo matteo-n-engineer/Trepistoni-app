@@ -2,6 +2,10 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.36.0 (2026-12-27)
+- BREAK e le scritte vicine ("Solo BREAK", "BREAK to solos") si vedono sullo spartito, senza cambiare la base.
+- Si leggono anche i FINE col punto o tra parentesi.
+
 ## 0.35.1 (2026-12-27)
 - Accordi dalle foto: un accordo scritto sopra il quarto movimento resta lì anche se una nota della battuta è stata localizzata male
 

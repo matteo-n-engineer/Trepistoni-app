@@ -1,6 +1,6 @@
 # Salti scritti intorno ai righi: D.C., D.S., Fine, Coda, "3x" e i simboli di Segno e Coda. Le scritte le legge lo stesso
 # lettore delle sigle, ma qui valgono solo le parole di questo elenco; i simboli si riconoscono dalla sagoma.
-import re, base64, difflib, math, cv2, numpy as np
+import re, base64, difflib, itertools, math, cv2, numpy as np
 import sigle, velocita
 def _elenco():
     P = {}
@@ -12,8 +12,11 @@ def _elenco():
             for d in ('al Fine', 'AL FINE', 'Al Fine', 'al fine'): metti((s, 'fine'), f + d)
             for d in ('al Coda', 'AL CODA', 'Al Coda', 'al coda', 'e poi Coda', 'alla Coda'): metti((s, 'coda'), f + d)
             for d in ('al', 'AL'): metti((s, 'al'), f + d)  # "D.S. al" e poi il simbolo
-    metti(('fi',), 'Fine', 'FINE', 'Fine.', '(Fine)'); metti(('tc',), 'To Coda', 'TO CODA', 'To coda', 'al Coda', 'AL CODA', 'Al Coda', 'alla Coda'); metti(('to',), 'To', 'TO'); metti(('cd',), 'Coda', 'CODA')
+    metti(('fi',), 'Fine', 'FINE', 'Fine.', 'FINE.', '(Fine)', '(FINE)', '(Fine.)', '(FINE.)'); metti(('tc',), 'To Coda', 'TO CODA', 'To coda', 'al Coda', 'AL CODA', 'Al Coda', 'alla Coda'); metti(('to',), 'To', 'TO'); metti(('cd',), 'Coda', 'CODA')
     metti(('sez', 'Solo'), 'SOLOS', 'Solos', 'SOLO', 'Solo'); metti(('sez', 'Bridge'), 'BRIDGE', 'Bridge')  # una scritta sopra una stanghetta apre una sezione
+    for f in ('Break', 'BREAK'):  # solo da mostrare: la musica non cambia
+        for (chi, bello), (poi, resto) in itertools.product((('', ''), ('SOLO', 'Solo '), ('Solo', 'Solo '), ('DRUM', 'Drum '), ('DM.', 'Drum ')), (('', ''), ('.', ''), ('To SOLOS', ' to solos'), ('TO SOLOS', ' to solos'), ('to Solos', ' to solos'))):
+            for w in (chi + f + poi, '(' + chi + f + poi + ')'): metti(('scr', bello + 'BREAK' + resto), w)
     for n in '23456789': metti(('x', int(n)), n + 'x', n + 'X')
     return P
 PAROLE = _elenco(); PICCOLE = {}
@@ -95,8 +98,8 @@ def cerca(S, f, x0, u, eco=None, taglia=False):
             if eco and t: eco('scritta', t + '|' + l, c, P[g[2]:g[3] + 2 * m, g[0]:g[1] + 2 * m])
             if volte(l):
                 out.append(dict(x=g[0] + x0, x1=g[1] + x0, y=g[2], y1=g[3], cosa=('x', volte(l)), c=0., t=l)); continue
-            if not t or c < -.55 or PAROLE[t][0] == 'to' and t.lower() not in l.lower(): continue
-            if gap < 1 and PAROLE[t][0] in ('fi', 'cd', 'x'):  # "Fine" staccato da "D.C. al" non e' un Fine: prima dev'esserci un accordo o niente
+            if not t or c < (-.8 if PAROLE[t][0] == 'scr' and len(t) > 7 else -.55) or PAROLE[t][0] == 'to' and t.lower() not in l.lower(): continue
+            if gap < 1 and PAROLE[t][0] in ('fi', 'cd', 'x', 'scr'):  # "Fine" staccato da "D.C. al" non e' un Fine: prima dev'esserci un accordo o niente
                 sx = [k for k in unisci(testo, .75 * u, -.15 * u) if 0 < g[0] - k[0] and g[0] - k[1] < 1.5 * u and min(k[3], g[3]) - max(k[2], g[2]) > .15 * u]
                 if any(S.L.decifra(S.L.prob(P[k[2]:k[3] + 2 * m, k[0]:k[1] + 2 * m]))[1] < -.4 for k in sx): continue
             out.append(dict(x=g[0] + x0, x1=g[1] + x0, y=g[2], y1=g[3], cosa=PAROLE[t], c=c, t=t))
@@ -134,7 +137,7 @@ def leggi(S, pag, eco=None):
                 r['salti'].append(o); cop = np.interp(o['x'], x, t) - su - .15 * u; cancella.append((max(0, int(cop + o['y'] - .2 * u)), int(cop + o['y1'] + .2 * u), max(0, int(o['x'] - .2 * u)), int(o['x1'] + .2 * u)))
         for o in cerca(S, f, x0, u, eco, p is not None):
             if o['cosa'][0] == 'sez' and (j == len(R) or min(abs(o['x'] - v) for v in [r['x'][0], *r['bar']]) > 3 * u): continue  # "solo" in mezzo a una battuta e' un'indicazione, non una sezione
-            sotto = j == len(R) or p is not None and (o['y'] + o['y1']) / 2 < alto * .5 - (1.2 * u if o['cosa'][0] in ('sg', 'co', 'x', 'cd') else 0)
+            sotto = j == len(R) or p is not None and (o['y'] + o['y1']) / 2 < alto * .5 - (1.2 * u if o['cosa'][0] in ('sg', 'co', 'x', 'cd', 'scr') else 0)
             if p and alto < 9 * u and o['cosa'][0] in ('sg', 'co'): sotto = False  # righi stretti: Segno e Coda stanno sopra le sigle del loro rigo, quindi per forza vicino a quello di prima
             if j < len(R) and o['cosa'][0] in ('co', 'cd') and o['x'] < r['x'][0] + 3 * u or o['cosa'][0] == 'sez': sotto = False  # la Coda comincia a capo: il simbolo in testa e' del rigo che segue
             (r if j == len(R) else p if sotto else r)['salti'].append(o)
@@ -151,6 +154,7 @@ def _testo(o):
     if k[0] in ('DC', 'DS'): return W(('D.C.' if k[0] == 'DC' else 'D.S.') + {'fine': ' al Fine', 'coda': ' al Coda'}.get(k[1], ''))
     if k[0] == 'sez': return f'<direction data-foto="1" placement="above"><direction-type><rehearsal>{k[1]}</rehearsal></direction-type></direction>'
     if k[0] == 'bpm': return velocita.testo(o)
+    if k[0] == 'scr': return W(k[1])
     if k[0] == 'x': return W(f'{k[1]}x')
     if k[0] in ('sg', 'co'): return f'<direction data-foto="1"' + (' data-inizio="1"' if o.get('inizio') else '') + f' placement="above"><direction-type>{"<segno/>" if k[0] == "sg" else "<coda/>"}</direction-type></direction>'
     return W({'fi': 'Fine', 'tc': 'To Coda', 'cd': 'Coda'}[k[0]])
@@ -169,7 +173,7 @@ def scrivi(xml, pag, scala):
             if finale and k and f < .15: k -= 1
             if o['cosa'][0] == 'sg' and k < N - 1 and C[k + 1] - x < 1.2 * r['u']: k += 1
             if o['cosa'][0] == 'co': o['inizio'] = f < .15
-            if o['cosa'][0] == 'bpm': k = next((q for q in range(k, N) if '<note' in vere[q]), k)  # la doppia stanghetta in testa al rigo lascia una battuta vuota
+            if o['cosa'][0] in ('bpm', 'scr'): k = next((q for q in range(k, N) if '<note' in vere[q]), k)  # la doppia stanghetta in testa al rigo lascia una battuta vuota
             p = vere[k].find('<note')
             if p >= 0: vere[k] = vere[k][:p] + _testo(o) + vere[k][p:]
         pz[i] = ''.join(vere if i == len(pz) - 1 else vere + mis[-1:])
