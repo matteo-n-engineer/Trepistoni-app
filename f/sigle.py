@@ -352,20 +352,24 @@ def _confini(r, n, primi, ultimi):
         c = [b for b in B if a - .8 * u <= b <= z + 1.5 * u and b > out[-1]]; out.append(c[-1] if c else max(out[-1] + u, (a + z) / 2))
     return out + [x1]
 
-def _attacchi(m, x, div, unita):
-    """Le note di una battuta: (x sulla pagina, tempo su cui comincia). Vuoto se le x non sono in ordine: allora non c'e' da fidarsi."""
+def _attacchi(m, x, div, unita, u=0):
+    """Le note di una battuta: (x sulla pagina, tempo su cui comincia). Vuoto se le x non sono in ordine: allora non c'e' da fidarsi.
+    Se pero' a essere fuori posto e' una nota sola, si toglie quella e valgono le altre."""
     out = []; t = 0
     for n in re.findall(r'<note.*?</note>', m.split('<backup>')[0], re.S):
         p = re.search(r'imgpos: (-?\d+),', n); d = re.search(r'<duration>(\d+)', n)
         if '<chord' in n or not d: continue
         if p: out.append((x(int(p[1])), t / div * unita / 4))
         t += int(d[1])
-    return out if all(a[0] < b[0] for a, b in zip(out, out[1:])) else []
+    def fila(q, passo=0): return all(b[0] - a[0] > passo for a, b in zip(q, q[1:]))
+    if fila(out): return out
+    prove = [q for q in (out[:i] + out[i + 1:] for i in range(len(out))) if len(q) > 1 and fila(q, .9 * u)]  # due teste non stanno piu' vicine di cosi'
+    return prove[0] if len(prove) == 1 else []
 
 def _sulla_nota(t, q, f, note, u, battiti=4):
     """Una sigla in fondo alla battuta spesso anticipa quella dopo, anche in levare: se e' scritta sopra una nota, vale il tempo di quella."""
+    if not note or len(q) == battiti: return t  # una sigla per movimento: sono gia' a posto
     for i, s in enumerate(q):
-        if not note: continue
         c = (s['x'] + s['x1']) / 2; x, quando = min(note, key=lambda n: min(abs(n[0] - c), abs(n[0] - s['x'] - .5 * u)))
         if f[i] < .68 and (not i or f[i] < .4 or quando < battiti - 1): continue  # prima conta solo l'ultimo movimento, e solo se la nota e' proprio sotto la sigla
         if min(abs(x - c), abs(x - s['x'] - .5 * u)) < (1.3 if f[i] >= .68 else .6) * u and quando > (t[i - 1] if i else 0): t = t[:i] + [quando] + t[i + 1:]
@@ -400,7 +404,7 @@ def scrivi(xml, pag, scala):
             p = m.find('<note')
             if k in sez and p >= 0: m = vere[k] = m[:p] + f'<direction data-foto="1" placement="above"><direction-type><rehearsal>{sez[k]}</rehearsal></direction-type></direction>' + m[p:]
             if not q: continue
-            note = _attacchi(m, lambda a: (a - pag.dx) / scala, div, bat[1]); da = C[k]
+            note = _attacchi(m, lambda a: (a - pag.dx) / scala, div, bat[1], u); da = C[k]
             if k == 0 and note and note[0][1] == 0 and 'data-ripeti' not in m: da = max(da, min(note[0][0] - 1.5 * u, C[1] - 4 * u))  # chiave, armatura e metro non sono tempo: si conta dalla prima nota
             f = [max(0, min(1, (s['x'] - da) / max(1, C[k + 1] - da))) for s in q]
             tt = _sulla_nota(_tempi(f, bat[0], k == 0), q, f, note, u, bat[0]); p = m.find('<note')
