@@ -2,6 +2,9 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.36.1 (2026-12-28)
+- Fotografa legge i metri scritti sul foglio, anche quando cambiano a metà pagina (2/4, poi 3/4, poi C). La prima lettura scarica 14 MB in più.
+
 ## 0.36.0 (2026-12-27)
 - BREAK e le scritte vicine ("Solo BREAK", "BREAK to solos") si vedono sullo spartito, senza cambiare la base.
 - Si leggono anche i FINE col punto o tra parentesi.

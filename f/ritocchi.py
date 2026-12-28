@@ -331,8 +331,26 @@ def metri(voce):
         out.append(s)
     return out
 
+def accendi_numeri(SP):
+    """homr legge i metri (3/4, 4/4) e le battute di pausa contate con un modello a parte, ma lo apre solo se trova il file su disco.
+    Nel browser i modelli passano dalla rete e il file non c'e' mai: senza dire niente ogni metro restava senza numeratore, e valeva il primo."""
+    import homr.number_recognition as NR
+    def apri():
+        if NR._reader is None: NR._reader = NR.NumberReader()
+        return NR._reader
+    NR._get_reader = apri; leggi = SP.read_numbers
+    def numeri(im, simboli, staff):
+        multi = [(s, s.rhythm, s.pitch, s.lift, s.articulation, s.slur) for s in simboli if re.fullmatch(r'rest_\d+m', s.rhythm)]
+        try: r = leggi(im, simboli, staff)
+        except Exception as e: print('Numeri saltati:', e); return simboli
+        for s, *era in multi:  # il numero sopra non si legge: una battuta sola e' peggio della stima del lettore
+            if s.rhythm == 'measureRest': s.rhythm, s.pitch, s.lift, s.articulation, s.slur = era
+        return r
+    SP.read_numbers = numeri
+
 def installa(M, SP, pagina_sigle=None, lettore=None):  # lettore: funzione che apre il lettore delle sigle quando serve
     vero, leggi, immagine, togli = M.parse_staffs, SP.parse_staff_tromr, SP.parse_staff_image, V._fix_over_eager_tuplets
+    accendi_numeri(SP)
     def rigo_immagine(debug, index, staff, image, regions, config, page_to_input_image=None):
         q = immagine(debug, index, staff, image, regions, config, page_to_input_image)
         if pagina_sigle is not None and q and any(staff is t for t in stato.get('primi', [])):  # solo il rigo piu' alto di ogni sistema
