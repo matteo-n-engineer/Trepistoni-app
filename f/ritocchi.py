@@ -98,6 +98,52 @@ def griglia(im, s):
     ys = list(np.median(Y - Y[:, 2:3], axis=0) + alto); bar = [p for p in ripeti.segni(dritto, ys)[0] if u < p[0] < z - a - 3 * u]
     return len(bar) > 1
 
+def allunga(im, righi):
+    """Un rigo di cui homr ha trovato solo un pezzo, mentre sul foglio le cinque righe vanno da un margine all'altro come le altre."""
+    if len(righi) < 4: return righi
+    S = [r.staffs[0] for r in righi]; sx, dx = float(np.median([s.min_x for s in S])), float(np.median([s.max_x for s in S])); g = im if im.ndim == 2 else im[:, :, 0]; out = []
+    for r, s in zip(righi, S):
+        u = float(s.average_unit_size)
+        if max(s.min_x - sx, dx - s.max_x) > 2 * u:  # basta che manchi la chiave
+            Y = np.median([p.y for p in s.grid], axis=0); d = max(1, int(.25 * u)); buio = .55 * float(np.percentile(g[int(Y[0]):int(Y[4]) + 1], 90))
+            manca = [x for x in range(int(sx + u), int(dx - u)) if not s.min_x <= x <= s.max_x]
+            if manca and min((g[max(0, int(y) - d):int(y) + d + 1][:, manca] < buio).any(axis=0).mean() for y in Y) > .85:
+                t = s.extend_to_x_range(int(sx), int(dx)); t.symbols = s.symbols; r = MultiStaff([t], []); print('Rigo allungato: era solo un pezzo')
+        out.append(r)
+    return out
+
+def sbarre(im, xs, mezzo, u):
+    """Le pause di piu' battute: una sbarra spessa e lunga sulla riga di mezzo. Torna [(inizio, fine)]; mezzo e' l'altezza della riga in ogni x."""
+    g = im if im.ndim == 2 else im[:, :, 0]; r = int(1.5 * u); xs = np.asarray(xs, dtype=np.float32); mezzo = np.asarray(mezzo, dtype=np.float32)
+    z = cv2.remap(g, np.tile(xs, (2 * r + 1, 1)), mezzo[None] + np.arange(-r, r + 1, dtype=np.float32)[:, None], cv2.INTER_LINEAR, borderValue=255)
+    b = (z < .55 * float(np.percentile(z, 90))).astype(np.uint8); k = cv2.morphologyEx(b, cv2.MORPH_OPEN, np.ones((max(3, int(.4 * u)), int(5 * u)), np.uint8))
+    n, _, st, _ = cv2.connectedComponentsWithStats(k); out = []
+    for x, y, w, h, _a in st[1:].tolist():
+        if y <= r <= y + h and h < 1.6 * u and abs(y + h / 2 - r) < .45 * u: out.append((float(xs[x]), float(xs[x + w - 1])))  # una travatura sta fuori centro
+    return sorted(out)
+
+def contate(im, s):
+    """Le sbarre su un rigo della pagina, che puo' essere storto."""
+    u = float(s.average_unit_size); X = [float(p.x) for p in s.grid]; xs = np.arange(max(0, int(X[0])), min(im.shape[1], int(X[-1])))
+    return sbarre(im, xs, np.interp(xs, X, [float(p.y[2]) for p in s.grid]), u) if len(xs) > 5 * u else []
+
+CIFRE = str.maketrans('IlSOoZ', '115002')  # sopra una sbarra c'e' un numero: queste lettere sono cifre
+def quante(L, im, a, z, alto, u):
+    """Il numero scritto sopra una sbarra, a meta', letto col lettore delle sigle. None se non e' un numero da 2 in su."""
+    g = im if im.ndim == 2 else im[:, :, 0]; c = (a + z) / 2; y1 = int(alto - .15 * u); y0 = max(0, int(alto - 5 * u)); x0 = max(0, int(c - 3 * u)); q = g[y0:max(y0, y1), x0:int(c + 3 * u)]
+    if min(q.shape) < u: return None
+    _, lab, st, _ = cv2.connectedComponentsWithStats((q < .6 * float(np.percentile(q, 90))).astype(np.uint8), connectivity=8)
+    P = [(x, x + w, y, y + h, i) for i, (x, y, w, h, _a) in enumerate(st[1:].tolist(), 1) if 1.1 * u < h < 3.6 * u and .15 * u < w < 2.4 * u]
+    if not P: return None
+    k = [min(P, key=lambda p: abs((p[0] + p[1]) / 2 + x0 - c))]
+    if abs((k[0][0] + k[0][1]) / 2 + x0 - c) > 1.6 * u: return None  # di lato: e' un'altra scritta
+    for p in sorted(P, key=lambda p: abs(p[0] - k[0][0])):
+        if p not in k and min(max(p[0] - r[1], r[0] - p[1]) for r in k) < .7 * u and abs(p[2] - k[0][2]) < .5 * u: k.append(p)
+    a, z, su, giu = min(p[0] for p in k), max(p[1] for p in k), min(p[2] for p in k), max(p[3] for p in k); m = max(2, int(.28 * u))
+    mio = cv2.dilate(np.isin(lab, [p[4] for p in k]).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+    t = L.libera(cv2.copyMakeBorder(np.where(mio, q, 255)[su:giu, a:z].astype(np.uint8), m, m, m, m, cv2.BORDER_CONSTANT, value=255)).translate(CIFRE)
+    return int(t) if re.fullmatch(r'[1-9]\d?', t) and int(t) > 1 else None
+
 def scarta(im, righi):
     """Via i righi senza musica: il titolo scritto sul primo rigo, come si usa nei fake book, e quelli rimasti in bianco.
     Letti lo stesso, diventano battute di pausa inventate e l'anacrusi non e' piu' la prima."""
@@ -105,11 +151,11 @@ def scarta(im, righi):
     for i, s in enumerate(S):
         if note[i]: continue
         q = pieno(im, s)
-        if (q > .15 or not s.symbols and q < .05) and not griglia(im, s): via.add(i)
+        if (q > .15 or not s.symbols and q < .05) and not griglia(im, s) and not contate(im, s): via.add(i)
     # un titolo piu' piccolo: rigo in testa, senza chiave e quasi senza note (certe lettere lo sembrano), quando la chiave sta in quello dopo
     i = 0
     while i < len(S) - 1 and (i in via or note[i] <= poche):
-        if i not in via and testata(im, S[i]) not in ('G', 'F', 'C') and testata(im, S[i + 1]) in ('G', 'F', 'C'): via.add(i)
+        if i not in via and testata(im, S[i]) not in ('G', 'F', 'C') and testata(im, S[i + 1]) in ('G', 'F', 'C') and not contate(im, S[i]): via.add(i)
         i += 1
     if not via or len(via) == len(righi): return righi
     print('Scartati', len(via), 'righi senza musica'); return [r for i, r in enumerate(righi) if i not in via]
@@ -331,7 +377,7 @@ def metri(voce):
         out.append(s)
     return out
 
-def accendi_numeri(SP):
+def accendi_numeri(SP, lettore=None):
     """homr legge i metri (3/4, 4/4) e le battute di pausa contate con un modello a parte, ma lo apre solo se trova il file su disco.
     Nel browser i modelli passano dalla rete e il file non c'e' mai: senza dire niente ogni metro restava senza numeratore, e valeva il primo."""
     import homr.number_recognition as NR
@@ -343,14 +389,22 @@ def accendi_numeri(SP):
         multi = [(s, s.rhythm, s.pitch, s.lift, s.articulation, s.slur) for s in simboli if re.fullmatch(r'rest_\d+m', s.rhythm)]
         try: r = leggi(im, simboli, staff)
         except Exception as e: print('Numeri saltati:', e); return simboli
-        for s, *era in multi:  # il numero sopra non si legge: una battuta sola e' peggio della stima del lettore
-            if s.rhythm == 'measureRest': s.rhythm, s.pitch, s.lift, s.articulation, s.slur = era
+        if not multi: return r
+        N = {}
+        if lettore:  # con certi caratteri homr non riconosce la cifra, o vede un 9 dove c'e' un 5: la leggo anch'io, sopra la sua sbarra, e vale la mia
+            try:
+                Y = np.median([p.y for p in staff.grid], axis=0); u = float(Y[4] - Y[0]) / 4; B = sbarre(im, np.arange(im.shape[1]), np.full(im.shape[1], Y[2]), u)
+                if len(B) == len(multi): N = {i: quante(lettore(), im, *q, float(Y[0]), u) for i, q in enumerate(B)}
+            except Exception as e: print('Pause contate saltate:', e)
+        for i, (s, *era) in enumerate(multi):
+            if N.get(i): _, s.pitch, s.lift, s.articulation, s.slur = era; s.rhythm = f'rest_{N[i]}m'; print('Pausa di', N[i], 'battute')
+            elif s.rhythm == 'measureRest': s.rhythm, s.pitch, s.lift, s.articulation, s.slur = era  # nessun numero: una battuta sola e' peggio della stima del lettore
         return r
     SP.read_numbers = numeri
 
 def installa(M, SP, pagina_sigle=None, lettore=None):  # lettore: funzione che apre il lettore delle sigle quando serve
     vero, leggi, immagine, togli = M.parse_staffs, SP.parse_staff_tromr, SP.parse_staff_image, V._fix_over_eager_tuplets
-    accendi_numeri(SP)
+    accendi_numeri(SP, lettore)
     def rigo_immagine(debug, index, staff, image, regions, config, page_to_input_image=None):
         q = immagine(debug, index, staff, image, regions, config, page_to_input_image)
         if pagina_sigle is not None and q and any(staff is t for t in stato.get('primi', [])):  # solo il rigo piu' alto di ogni sistema
@@ -445,7 +499,7 @@ def installa(M, SP, pagina_sigle=None, lettore=None):  # lettore: funzione che a
         except Exception as e: print('Righi di accordi non cercati:', e)
         righi = separa(righi)
         stato['singoli'] = all(len(r.staffs) == 1 and not r.staffs[0].is_grandstaff for r in righi)
-        if stato['singoli']: righi = scarta(image, righi)
+        if stato['singoli']: righi = scarta(image, allunga(image, righi))
         stato['primi'] = [r.staffs[0] for r in righi]; print('Righi da leggere:', sum(len(r.staffs) for r in righi))
         if pagina_sigle is not None: pagina_sigle.nuova()
         return [metri(pause(v)) for v in vero(debug, righi, image, *a, **k)] if stato['singoli'] else vero(debug, righi, image, *a, **k)
