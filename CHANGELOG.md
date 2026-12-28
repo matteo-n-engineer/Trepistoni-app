@@ -2,6 +2,10 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.37.0 (2026-12-28)
+- Le corone si leggono dalle foto e dai PDF scansionati, a stampa e a mano, anche sopra pause e battute vuote. Spariscono quelle inventate su legature e segni di ripetizione.
+- In Controlla spartito c'è il tasto Corona.
+
 ## 0.36.2 (2026-12-28)
 - Fotografa conta giuste le pause di più battute (la sbarra col numero sopra) e non perde più i righi che ne hanno solo una.
 

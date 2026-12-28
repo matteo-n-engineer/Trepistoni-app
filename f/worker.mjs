@@ -38,7 +38,7 @@ async function prep(){const T1=performance.now();
   await py.loadPackage(['numpy','opencv-python','pillow','typing-extensions'],{messageCallback(){}});
   py.unpackArchive(await get(B+'homr.zip'),'zip',{extractDir:py.runPython('import site;site.getsitepackages()[0]')});
   py.FS.writeFile('/home/pyodide/ortshim.py',new Uint8Array(await get(B+'ortshim.py'+VER)));
-  for(const f of['ripeti.py','terzine.py','soloaccordi.py','ritocchi.py','sigle.py','velocita.py','salti.py','finali.py','coerenza.py','alterazioni.py','sigle.json','segni.json'])py.FS.writeFile('/home/pyodide/'+f,new Uint8Array(await get(B+f+VER)));
+  for(const f of['ripeti.py','terzine.py','soloaccordi.py','ritocchi.py','sigle.py','velocita.py','corone.py','salti.py','finali.py','coerenza.py','alterazioni.py','sigle.json','segni.json'])py.FS.writeFile('/home/pyodide/'+f,new Uint8Array(await get(B+f+VER)));
   await py.runPythonAsync(`
 import sys,types
 sys.path.insert(0,'/home/pyodide')
@@ -64,7 +64,7 @@ def _extract(im, *a, **k):
     finally:
         js.segStop(); SG._segnet_inference = None
 M.extract = _extract
-import ritocchi, alterazioni, sigle, salti, finali, json, homr.staff_parsing as SP
+import ritocchi, alterazioni, sigle, salti, corone, finali, json, homr.staff_parsing as SP
 _pagina = sigle.Pagina(); _lettore = _scritte = _mano = None
 def _apri():
     global _lettore, _scritte
@@ -96,6 +96,8 @@ def leggi(prima, mano=False):
     f = M.process_image('/home/pyodide/foto.jpg', c, XmlGeneratorArguments(None, None, None), _times)
     _times = M.last_time_signatures(ET.parse(f).getroot())
     x = ritocchi.segna(open(f).read())
+    try: corone.leggi(_pagina); x = intero(corone.scrivi(x, _pagina, ritocchi.stato['scala']))
+    except Exception as e: print('Corone saltate:', e)
     try:
         js.dici('Cerco salti e accordi'); _apri()
         if salti.leggi(_scritte, _pagina): x = intero(salti.scrivi(x, _pagina, ritocchi.stato['scala']))
