@@ -3,7 +3,7 @@
 #   Prima guardo se la chiave e' stampata davvero: se c'e' non tocco niente (puo' essere un cambio vero),
 #   se manca incollo l'ultima valida con la sua armatura e faccio rileggere, se non e' chiaro segno il rigo;
 # - righi vicini scambiati per un pianoforte.
-import re, cv2, numpy as np, ripeti, terzine, soloaccordi, coerenza
+import re, cv2, numpy as np, ripeti, terzine, soloaccordi, coerenza, duerighi
 from collections import Counter
 from fractions import Fraction
 from homr.model import MultiStaff
@@ -404,13 +404,25 @@ def accendi_numeri(SP, lettore=None):
 
 def installa(M, SP, pagina_sigle=None, lettore=None):  # lettore: funzione che apre il lettore delle sigle quando serve
     vero, leggi, immagine, togli = M.parse_staffs, SP.parse_staff_tromr, SP.parse_staff_image, V._fix_over_eager_tuplets
-    accendi_numeri(SP, lettore)
+    accendi_numeri(SP, lettore); duerighi.scrittura()
     def rigo_immagine(debug, index, staff, image, regions, config, page_to_input_image=None):
         q = immagine(debug, index, staff, image, regions, config, page_to_input_image)
         if pagina_sigle is not None and q and any(staff is t for t in stato.get('primi', [])):  # solo il rigo piu' alto di ogni sistema
             pagina_sigle.rigo(image, staff, [float(b.center[0]) for b in staff.symbols if type(b).__name__ == 'BarLine'])
             pagina_sigle.dx, pagina_sigle.dy = page_to_input_image((0., 0.)); stato['scala'] = (page_to_input_image((1000., 0.))[0] - pagina_sigle.dx) / 1000
+        if q and staff.is_grandstaff and duerighi.stato['acceso']:
+            try: q = duerighi.controlla(q, solo(debug, index, staff, image, config))
+            except Exception as e: print('Armature dei due righi saltate:', e)
         return q
+    def solo(debug, index, staff, image, config):
+        """Per leggere da solo uno dei due righi uniti, tutto o soltanto all'inizio."""
+        due = staff.split() or (); regioni = SP.StaffRegions([r for s in stato['tutti'] for r in s]); pronti = {}
+        def leggine(i, inizio):
+            if i not in pronti: pronti[i] = SP.prepare_staff_image(debug, index, due[i], image, regions=regioni)[:2]
+            im, s = pronti[i]
+            if inizio: im = im.copy(); im[:, int(s.min_x + duerighi.INIZIO * s.average_unit_size):] = 255
+            return leggi(staff_image=im, staff=s, config=config)
+        return leggine
     def uno(staff_image, staff, config):
         r = chiave(staff_image, staff, config)
         if not stato['singoli'] or not r: return r
@@ -500,6 +512,7 @@ def installa(M, SP, pagina_sigle=None, lettore=None):  # lettore: funzione che a
         righi = separa(righi)
         stato['singoli'] = all(len(r.staffs) == 1 and not r.staffs[0].is_grandstaff for r in righi)
         if stato['singoli']: righi = scarta(image, allunga(image, righi))
+        stato['tutti'] = [[MultiStaff([t], []) for t in (s.split() if s.is_grandstaff else None) or (s,)] for r in righi for s in r.staffs]
         stato['primi'] = [r.staffs[0] for r in righi]; print('Righi da leggere:', sum(len(r.staffs) for r in righi))
         if pagina_sigle is not None: pagina_sigle.nuova()
         return [metri(pause(v)) for v in vero(debug, righi, image, *a, **k)] if stato['singoli'] else vero(debug, righi, image, *a, **k)

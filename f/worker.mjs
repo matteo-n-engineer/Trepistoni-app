@@ -38,7 +38,7 @@ async function prep(){const T1=performance.now();
   await py.loadPackage(['numpy','opencv-python','pillow','typing-extensions'],{messageCallback(){}});
   py.unpackArchive(await get(B+'homr.zip'),'zip',{extractDir:py.runPython('import site;site.getsitepackages()[0]')});
   py.FS.writeFile('/home/pyodide/ortshim.py',new Uint8Array(await get(B+'ortshim.py'+VER)));
-  for(const f of['ripeti.py','terzine.py','soloaccordi.py','ritocchi.py','sigle.py','velocita.py','corone.py','salti.py','finali.py','coerenza.py','alterazioni.py','sigle.json','segni.json'])py.FS.writeFile('/home/pyodide/'+f,new Uint8Array(await get(B+f+VER)));
+  for(const f of['ripeti.py','terzine.py','soloaccordi.py','ritocchi.py','sigle.py','velocita.py','corone.py','salti.py','finali.py','coerenza.py','duerighi.py','alterazioni.py','sigle.json','segni.json'])py.FS.writeFile('/home/pyodide/'+f,new Uint8Array(await get(B+f+VER)));
   await py.runPythonAsync(`
 import sys,types
 sys.path.insert(0,'/home/pyodide')
@@ -64,7 +64,7 @@ def _extract(im, *a, **k):
     finally:
         js.segStop(); SG._segnet_inference = None
 M.extract = _extract
-import ritocchi, alterazioni, sigle, salti, corone, finali, json, homr.staff_parsing as SP
+import ritocchi, duerighi, alterazioni, sigle, salti, corone, finali, json, homr.staff_parsing as SP
 _pagina = sigle.Pagina(); _lettore = _scritte = _mano = None
 def _apri():
     global _lettore, _scritte
@@ -88,10 +88,11 @@ def lettore_sigle(mano):
 def intero(x):
     """Un'aggiunta che rompe il file si butta: ET.fromstring si ferma e restano le note di prima."""
     ET.fromstring(x); return x
-def leggi(prima, mano=False):
+def leggi(prima, mano=False, due=False):
     global _times
     if prima: _times = None; ritocchi.azzera()
     ritocchi.pagina(); alterazioni.stato['acceso'] = mano  # addestrato sulla scrittura a mano: gli stampati non li tocca
+    duerighi.stato['acceso'] = due  # rilegge i righi uniti: costa tempo, quindi solo a richiesta
     c = M.ProcessingConfig(False, False, False, False, -1, False, False, False, False)
     f = M.process_image('/home/pyodide/foto.jpg', c, XmlGeneratorArguments(None, None, None), _times)
     _times = M.last_time_signatures(ET.parse(f).getroot())
@@ -114,7 +115,7 @@ def leggi(prima, mano=False):
 `);st['avvio']=performance.now()-T1}
 onmessage=async e=>{let xml=null,err=null;const t=performance.now();for(const k in st)delete st[k];got=0;try{
   mano=!!e.data.mano;if(!py)await prep();rigo=seg=0;lite=!!e.data.lite;py.FS.writeFile('/home/pyodide/foto.jpg',new Uint8Array(e.data.foto));say('stage','Guardo la foto');
-  const l=performance.now();xml=await py.runPythonAsync(`leggi(${e.data.prima===false?'False':'True'}, ${mano?'True':'False'})`);st['lettura']=performance.now()-l}
+  const l=performance.now();xml=await py.runPythonAsync(`leggi(${e.data.prima===false?'False':'True'}, ${mano?'True':'False'}, ${e.data.due?'True':'False'})`);st['lettura']=performance.now()-l}
   catch(x){err=String(x.message||x).trim().split('\n').slice(-4).join('\n')||last}
   const r={};for(const k in st)r[k]=Math.round(st[k]/100)/10;
   postMessage({fine:{xml,err,ultimo:last,tempi:r,totale:Math.round((performance.now()-t)/100)/10,thread:ort.env.wasm.numThreads,mb:Math.round(got/1e6)}})};
