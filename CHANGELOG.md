@@ -2,6 +2,9 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.38.1 (2026-12-29)
+- Fotografa: le caselle delle opzioni sul telefono hanno di nuovo la misura giusta.
+
 ## 0.38.0 (2026-12-29)
 - Fotografa: nuova opzione «Parti a doppio rigo», spenta di partenza. Con due righi uniti dalla graffa e armature diverse ognuno tiene la sua.
 
