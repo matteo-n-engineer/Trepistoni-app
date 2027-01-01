@@ -2,6 +2,9 @@
 
 Numeri `maggiore.minore.correzione`: il secondo cresce con una funzione nuova, il terzo con una correzione. La 1.0.0 sarà la prima versione da vendere.
 
+## 0.39.0 (2027-01-01)
+- In Spartiti ci sono le dodici scale maggiori dell'Arban, pronte da suonare: ognuna tiene il suo voto.
+
 ## 0.38.1 (2026-12-29)
 - Fotografa: le caselle delle opzioni sul telefono hanno di nuovo la misura giusta.
 
